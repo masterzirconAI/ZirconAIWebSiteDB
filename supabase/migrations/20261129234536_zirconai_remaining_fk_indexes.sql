@@ -1,0 +1,16 @@
+create index if not exists ai_agent_runs_org_fk_idx on public.ai_agent_runs(organization_id);
+create index if not exists ai_approval_requests_approver_fk_idx on public.ai_approval_requests(approver_id);
+create index if not exists ai_approval_requests_org_fk_idx on public.ai_approval_requests(organization_id);
+create index if not exists ai_approval_requests_requester_fk_idx on public.ai_approval_requests(requested_by);
+create index if not exists approval_requests_approver_fk_idx on public.approval_requests(approver_id);
+create index if not exists approval_requests_org_fk_idx on public.approval_requests(organization_id);
+create index if not exists approval_requests_requester_fk_idx on public.approval_requests(requested_by);
+create index if not exists crm_contacts_org_fk_idx on public.crm_contacts(organization_id);
+create index if not exists crm_opportunities_org_fk_idx on public.crm_opportunities(organization_id);
+create index if not exists maintenance_plans_org_fk_idx on public.maintenance_plans(organization_id);
+create index if not exists project_decisions_org_fk_idx on public.project_decisions(organization_id);
+create index if not exists project_deliverables_org_fk_idx on public.project_deliverables(organization_id);
+create index if not exists project_milestones_org_fk_idx on public.project_milestones(organization_id);
+create index if not exists project_tasks_org_fk_idx on public.project_tasks(organization_id);
+create index if not exists service_requests_requester_fk_idx on public.service_requests(requester_id);
+create index if not exists service_requests_org_fk_idx on public.service_requests(organization_id);
