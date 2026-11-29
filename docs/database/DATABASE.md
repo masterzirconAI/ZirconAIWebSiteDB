@@ -1,10 +1,22 @@
-# Database Foundation
+# Supabase Database
 
-Target Supabase project reference supplied by the owner: unygwjayhkutkuciethp.
+- Project ref: `unygwjayhkutkuciethp`
+- Region: `eu-west-1`
+- PostgreSQL: 17
+- Deployed tables: 20, all with RLS enabled.
 
-The first migration creates the core organization/membership, project, application, monitoring resource/event, alert rule, incident and audit domains.
+## Domains
+- Tenant core: organizations, organization_memberships.
+- Delivery: projects, project_milestones, project_tasks, project_deliverables, project_decisions, approval_requests.
+- Portfolio and operations: applications, monitoring_resources, monitoring_events, alert_rules, incidents, audit_logs.
+- Commercial and service: crm_contacts, crm_opportunities, service_requests, maintenance_plans.
+- AI governance: ai_agent_runs, ai_approval_requests.
 
-## Deployment gate
-The connected Supabase integration currently does not authorize access to project unygwjayhkutkuciethp. The only project returned by the connected account is odwcbbfbdxnxifgfwrwu, which is a different project. No SQL was applied and no database was modified. Do not substitute the other project.
+## Access model
+Anonymous access is revoked. Authenticated SQL grants are read-only and policies restrict rows to organization members. Business writes are reserved for the trusted backend and must perform explicit membership and role checks. Do not grant browser clients service-role access.
 
-After access is granted, inspect the target database and migration history before applying the migration. Back up first if it contains data.
+## Migration history
+Six migrations were applied and verified through the Supabase management connector. Their matching SQL files are maintained under `supabase/migrations/`. Always inspect remote migration history before deploying additional migrations.
+
+## Verification
+The Supabase Security Advisor returned no findings in the latest check. Performance checks no longer report unindexed foreign keys or duplicate indexes; unused-index notices are expected before production workload exists.
