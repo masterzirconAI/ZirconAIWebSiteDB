@@ -1,27 +1,43 @@
-# Delivery Status
+# ZirconAI Delivery Status
 
-## Completed and verified
-- Supabase project `unygwjayhkutkuciethp` confirmed active in eu-west-1.
-- 20 public tables created across tenant core, project lifecycle, CRM, support, monitoring, maintenance and governed AI operations.
-- RLS enabled on all 20 tables; anonymous access revoked; authenticated grants are read-only.
-- Six Supabase migrations applied and recorded, including core schema, delivery/CRM/AI modules and index tuning.
-- Supabase Security Advisor: no findings at the latest check.
-- Django foundation, health endpoint, Dockerfile and GitHub Actions workflow are in the feature branch.
-- Supabase asymmetric JWT validation, authenticated current-user endpoint, RLS-scoped organization listing and eight tenant-scoped read-only collection endpoints added. Requests forward the verified user's JWT to PostgREST and rely on RLS; no service-role key is used.
+## Integrated on main
 
-## Remaining before production
-- Write APIs and complete role-based authorization workflows; current project/application/CRM/support/monitoring/maintenance collection APIs are read-only and RLS-scoped.
-- Monitoring ingestion credentials, event deduplication, metric storage, alert evaluation and background workers.
-- Victor provider adapters, tool permissions, cost controls, audit trail and human approval execution.
-- Pilot and client portal frontend, CRM screens, project lifecycle UI and Foundation Studio dashboards.
-- Automated RLS policy tests, runtime integration tests, pinned dependency lockfile and successful CI run.
-- OVH Cloud Web deployment entry point (`server.py`), static-assets target (`public/static`) and deployment runbook added to the branch; actual OVH runtime version, multisite, DNS/TLS, environment variables and SSH installation still require account-side configuration.
-- Provision production secrets, backups, observability and deployment pipeline.
-- Create the first ZirconAI organization and bootstrap the first Pilot account securely through Supabase Auth; no fixed password is seeded.
+- Supabase project `unygwjayhkutkuciethp` is active in `eu-west-1`.
+- Core multi-tenant schema and delivery/CRM/AI tables are deployed; 20 public tables have RLS enabled.
+- Six initial schema/index migrations are recorded in Supabase.
+- Django foundation, Supabase JWKS JWT authentication, authenticated identity, organization listing and eight read-only tenant collection endpoints are integrated.
+- Guarded organization bootstrap and organization membership management Django commands are integrated. They are dry-run by default and require explicit confirmation to mutate data.
+- Platform Pilot API and separate `platform_pilots` registry are integrated.
+- Pilot registry migration `20261130201700_zirconai_platform_pilot_registry` is applied to Supabase.
+- Registry security was checked: RLS enabled; `anon` and `authenticated` have no SELECT privilege; currently zero Pilot accounts are registered.
+- Next.js 15 frontend is integrated: landing page, Supabase sign-up/sign-in, protected dashboard, organization overview, read-only module pages and authenticated same-origin Django proxy.
+- Read-only Pilot Control Center is integrated at `/dashboard/pilot`.
+- Frontend CI passed TypeScript validation and Next.js production build on the rebased PR code. Backend CI passed Python 3.10, 3.11, 3.12 and 3.13 matrix checks on the PR code.
+
+## Still required before production
+
+- Provision the first Pilot only after identifying and confirming the intended Supabase Auth user.
+- Provision the first organization and Owner through the guarded bootstrap procedure.
+- Build and test browser/API workflows for organization lifecycle, membership invitations, role changes and revocations. Membership management currently exists as server-side management commands, not public REST endpoints.
+- Build write APIs and CRUD screens for projects, applications, CRM, support, monitoring and maintenance. Current collection APIs remain read-only.
+- Add monitoring ingestion, alert evaluation, background workers and event deduplication.
+- Add Victor AI provider adapters, tool permissions, cost controls and human approval execution.
+- Add automated RLS policy tests and full end-to-end integration tests using controlled test accounts.
+- Add a dependency lockfile and run repeatable clean-install builds.
+- Configure production secrets, SMTP/redirect allowlists, backups, observability and deployment pipeline.
+- Perform security review and production acceptance tests.
+
+## Hosting and deployment
+
+- Hosting/deployment remains intentionally deferred. Vercel has not been configured or deployed.
+- The backend also has an OVH Cloud Web runbook and entry point, but actual OVH runtime, DNS/TLS, environment variables and SSH installation are not configured.
+- Do not point production domains or change OVH DNS until the selected hosting architecture is approved and tested.
 
 ## Security boundaries
+
 - No Supabase secret/service-role key is stored in Git or exposed to the frontend.
-- API JWT validation uses the project's JWKS endpoint and restricts accepted algorithms to ES256/RS256.
-- Only verified token subject identifies the user; authorization roles must come from `organization_memberships`, never `user_metadata`.
-- Authenticated SQL grants are read-only. All business writes must go through a privileged backend with explicit tenant checks.
-- No production deployment or live user bootstrap has been performed.
+- Django validates Supabase JWT signatures against the project's JWKS endpoint and checks issuer/audience.
+- Tenant data requests forward the verified user's JWT to PostgREST so RLS remains authoritative.
+- Platform Pilot authorization is checked server-side against `platform_pilots`; JWT user-editable metadata is not trusted.
+- The Pilot Control Center is read-only. No platform Pilot user has been registered yet.
+- No production organization, Owner, invitation or membership has been created.
