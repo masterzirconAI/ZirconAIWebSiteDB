@@ -11,7 +11,7 @@
 
 ## Implemented foundation
 - Django REST backend with health endpoint.
-- Supabase Auth asymmetric JWT validation through JWKS and current-user endpoint.
+- Supabase Auth asymmetric JWT validation through JWKS, current-user endpoint, organization listing and tenant-scoped read-only collection APIs for projects, applications, incidents, support requests, tasks, CRM contacts, monitoring events and maintenance plans.
 - Supabase PostgreSQL multi-tenant schema with 20 RLS-enabled tables.
 - Read-only authenticated SQL grants; privileged writes must go through backend services.
 
