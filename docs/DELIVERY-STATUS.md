@@ -1,32 +1,31 @@
 # Delivery Status
 
-## Completed and verified
-- Supabase project `unygwjayhkutkuciethp` confirmed active in eu-west-1.
-- 20 core public tables created across tenant core, project lifecycle, CRM, support, monitoring, maintenance and governed AI operations; an additional platform-pilot access-control table is present.
-- RLS is enabled on the public application tables. Membership-based SELECT policies are present; authenticated direct SQL grants are read-only and anonymous access is revoked.
-- Six core schema/index migrations plus the platform-pilot RLS/index hardening migration applied.
-- Django foundation, health endpoint, Dockerfile and GitHub Actions workflow are in the feature branch.
-- Supabase asymmetric JWT validation, authenticated current-user endpoint, organization discovery, tenant-scoped collection reads and project creation endpoint added.
-- Tenant APIs perform explicit membership checks using the verified token subject; project creation is restricted by membership role and writes an audit record transactionally.
+## Delivered
+- Supabase project `unygwjayhkutkuciethp` active in eu-west-1.
+- 20 core public tables for tenant, project lifecycle, CRM, support, maintenance, monitoring and governed AI operations, plus the platform-pilot registry.
+- RLS enabled on the application tables; anonymous database access revoked; authenticated direct SQL grants read-only.
+- Eight Supabase migrations recorded, including schema, indexes, platform-pilot registry and its RLS/index hardening.
+- Django API with Supabase asymmetric JWT verification, health and identity endpoints, organization discovery, tenant-scoped collection reads and role-gated project creation.
+- React + TypeScript Control Center with Supabase email/password sign-in, organization switcher, project view/create and operational collection views.
+- GitHub Actions pipeline for backend checks/tests across Python 3.10–3.13 and frontend TypeScript/Vite production build.
+- CI run for commit `6b69a4bf7662641d5bfec98623e1cfff5dbeba16` completed successfully for all backend matrix jobs and frontend build. A newer run is validating the latest small documentation/type refinements.
 
-## Security and quality findings
-- Latest Supabase Security Advisor reports: missing SELECT policy on `platform_pilots` (now remediated by migration), and leaked-password protection disabled in Supabase Auth (requires enabling in Auth settings).
-- Latest Performance Advisor reports one missing index on `platform_pilots.created_by` (now remediated by migration). Remaining unused-index notices are informational on an empty/new database and should be re-evaluated after workload.
-- A final advisor rerun and successful CI/runtime integration tests are still required; no claim of production readiness is made.
+## Security / configuration actions still required
+- Supabase Security Advisor currently reports leaked-password protection disabled. Enable it in Supabase Auth password security settings: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+- Performance Advisor's remaining unused-index notices are informational on a new/empty database; reassess after real workload.
+- Configure production database credentials and secrets only in backend hosting environment variables. Never expose database or service-role credentials to the browser.
+- JWT validation uses asymmetric JWKS verification and accepts ES256/RS256. Configure Supabase Auth accordingly.
+- Because the backend database connection may bypass RLS, every tenant-scoped backend query/mutation must keep its explicit membership check against `organization_memberships`.
 
 ## Remaining before production
-- Application writes and complete role-based authorization workflows; other collection APIs are read-only.
-- Monitoring ingestion credentials, event deduplication, metric storage, alert evaluation and background workers.
-- Victor provider adapters, tool permissions, cost controls, audit trail and human approval execution.
-- Pilot and client portal frontend, CRM screens, project lifecycle UI and Foundation Studio dashboards.
-- Automated RLS policy tests, runtime integration tests, pinned dependency lockfile and successful CI run.
-- OVH deployment entry point, runtime version, multisite, DNS/TLS, environment variables and SSH installation require account-side configuration and verification.
-- Provision production secrets, backups, observability and deployment pipeline.
-- Create the first ZirconAI organization and bootstrap the first Pilot account securely through Supabase Auth; no fixed password is seeded.
+- Full lifecycle CRUD for milestones, tasks, deliverables, decisions, CRM, support and maintenance.
+- Monitoring ingestion credentials, event deduplication, metrics storage, alert evaluation and background workers.
+- Victor provider adapters, model routing, tool permissions, cost controls, audit trail and human approval execution.
+- Complete Pilot Control Center and Client Portal workflows, plus Foundation Studio dashboards and admin screens.
+- RLS/tenant-isolation integration tests, JWT key-rotation tests and end-to-end browser tests.
+- OVH deployment configuration, environment variables, runtime verification, DNS/TLS, backups, logs, metrics and rollback.
+- Securely provision the first ZirconAI organization and Pilot account through Supabase Auth; no default password is seeded.
+- Review and merge the current GitHub pull request after checking the final CI result.
 
-## Security boundaries
-- No Supabase secret/service-role key is stored in Git or exposed to the frontend.
-- JWT validation restricts accepted algorithms to ES256/RS256 and checks issuer, audience and required claims.
-- Authorization roles come from `organization_memberships`, never JWT `user_metadata`.
-- The Django backend's database credential must remain server-side. Every tenant-scoped query must keep its explicit membership check because privileged database connections may bypass RLS.
-- No production deployment or live user bootstrap has been performed.
+## Production status
+The schema, API tranche and initial frontend are implemented, but the platform is not yet production-ready and has not been deployed to OVH or exposed to live users.
