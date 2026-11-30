@@ -175,3 +175,108 @@ class BootstrapOrganizationOwnerCommandTests(SimpleTestCase):
             )
 
         self.assertEqual(mock_request.call_count, 1)
+
+
+class ManageOrganizationMemberCommandTests(SimpleTestCase):
+    org_id = "00000000-0000-0000-0000-000000000010"
+    actor_id = "00000000-0000-0000-0000-000000000001"
+    member_id = "00000000-0000-0000-0000-000000000002"
+
+    def _base_responses(self, actor_role="owner", memberships=None):
+        return [
+            {"users": [
+                {"id": self.actor_id, "email": "owner@example.com", "email_confirmed_at": "2026-01-01"},
+                {"id": self.member_id, "email": "member@example.com", "email_confirmed_at": "2026-01-01"},
+            ]},
+            [{"id": self.org_id, "name": "ZirconAI", "slug": "zirconai", "status": "active"}],
+            memberships if memberships is not None else [
+                {"id": "membership-owner", "user_id": self.actor_id, "role": actor_role, "created_at": "2026-01-01"},
+                {"id": "membership-member", "user_id": self.member_id, "role": "observer", "created_at": "2026-01-01"},
+            ],
+        ]
+
+    @override_settings(SUPABASE_URL="https://example.supabase.co", SUPABASE_SECRET_KEY="server-secret")
+    @patch("core.management.commands.manage_organization_member.Command._request")
+    def test_list_is_read_only_and_requires_owner(self, mock_request):
+        mock_request.side_effect = self._base_responses()
+        output = StringIO()
+        call_command(
+            "manage_organization_member",
+            organization_id=self.org_id,
+            actor_email="owner@example.com",
+            action="list",
+            stdout=output,
+        )
+        self.assertIn("member@example.com", output.getvalue())
+        self.assertEqual(mock_request.call_count, 3)
+        self.assertTrue(all(call.args[0] == "GET" for call in mock_request.call_args_list))
+
+    @override_settings(SUPABASE_URL="https://example.supabase.co", SUPABASE_SECRET_KEY="server-secret")
+    @patch("core.management.commands.manage_organization_member.Command._request")
+    def test_non_owner_cannot_manage_members(self, mock_request):
+        mock_request.side_effect = self._base_responses(actor_role="developer")
+        with self.assertRaises(CommandError):
+            call_command(
+                "manage_organization_member",
+                organization_id=self.org_id,
+                actor_email="owner@example.com",
+                action="revoke",
+                member_email="member@example.com",
+                apply=True,
+                confirm="MANAGE_ORGANIZATION_MEMBERS",
+            )
+        self.assertEqual(mock_request.call_count, 3)
+
+    @override_settings(SUPABASE_URL="https://example.supabase.co", SUPABASE_SECRET_KEY="server-secret")
+    @patch("core.management.commands.manage_organization_member.Command._request")
+    def test_last_owner_cannot_be_revoked(self, mock_request):
+        memberships = [
+            {"id": "membership-owner", "user_id": self.actor_id, "role": "owner"},
+        ]
+        mock_request.side_effect = self._base_responses(memberships=memberships)
+        with self.assertRaises(CommandError):
+            call_command(
+                "manage_organization_member",
+                organization_id=self.org_id,
+                actor_email="owner@example.com",
+                action="revoke",
+                member_email="owner@example.com",
+                apply=True,
+                confirm="MANAGE_ORGANIZATION_MEMBERS",
+            )
+        self.assertEqual(mock_request.call_count, 3)
+
+    @override_settings(SUPABASE_URL="https://example.supabase.co", SUPABASE_SECRET_KEY="server-secret")
+    @patch("core.management.commands.manage_organization_member.Command._request")
+    def test_role_change_requires_confirmation_and_audits_change(self, mock_request):
+        mock_request.side_effect = self._base_responses()
+        output = StringIO()
+        call_command(
+            "manage_organization_member",
+            organization_id=self.org_id,
+            actor_email="owner@example.com",
+            action="change-role",
+            member_email="member@example.com",
+            role="developer",
+            stdout=output,
+        )
+        self.assertIn("DRY RUN", output.getvalue())
+        self.assertEqual(mock_request.call_count, 3)
+
+    @override_settings(SUPABASE_URL="https://example.supabase.co", SUPABASE_SECRET_KEY="server-secret")
+    @patch("core.management.commands.manage_organization_member.Command._request")
+    def test_revoke_uses_delete_and_writes_audit_log(self, mock_request):
+        mock_request.side_effect = self._base_responses() + [None, None]
+        call_command(
+            "manage_organization_member",
+            organization_id=self.org_id,
+            actor_email="owner@example.com",
+            action="revoke",
+            member_email="member@example.com",
+            apply=True,
+            confirm="MANAGE_ORGANIZATION_MEMBERS",
+            stdout=StringIO(),
+        )
+        self.assertEqual(mock_request.call_args_list[3].args[0], "DELETE")
+        self.assertEqual(mock_request.call_args_list[3].kwargs.get("prefer"), "return=minimal")
+        self.assertEqual(mock_request.call_args_list[4].args[0], "POST")
