@@ -38,6 +38,7 @@ python manage.py runserver
 - Santé : http://127.0.0.1:8000/api/v1/health/
 - Identité authentifiée : http://127.0.0.1:8000/api/v1/me/ (Bearer JWT Supabase requis)
 - Organisations de l'utilisateur : http://127.0.0.1:8000/api/v1/organizations/ (Bearer JWT Supabase requis ; filtrage appliqué par RLS via PostgREST)
+- Collections en lecture seule : `/api/v1/projects/`, `/api/v1/applications/`, `/api/v1/incidents/`, `/api/v1/service-requests/`, `/api/v1/tasks/`, `/api/v1/crm/contacts/`, `/api/v1/monitoring/events/`, `/api/v1/maintenance/plans/` (paramètre `organization_id` obligatoire)
 
 ## Base de données
 Les migrations versionnées dans `supabase/migrations/` correspondent au schéma déployé dans le projet Supabase cible. Vérifier les versions distantes avant toute nouvelle application. Ne jamais utiliser un autre projet comme substitut.
