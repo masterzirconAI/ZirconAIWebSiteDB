@@ -55,3 +55,4 @@ Les migrations versionnées dans `supabase/migrations/` correspondent au schéma
 - `docs/database/DATABASE.md`
 - `docs/security/SECURITY.md`
 - `docs/DELIVERY-STATUS.md`
+- `docs/deployment/OVH-CLOUD-WEB.md`
