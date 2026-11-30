@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, AlertTriangle, AppWindow, ArrowUpRight, BriefcaseBusiness, CheckSquare, ClipboardList, LayoutDashboard, LogOut, MessageSquare, Settings, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, AppWindow, ArrowUpRight, BriefcaseBusiness, CheckSquare, ClipboardList, LayoutDashboard, LogOut, MessageSquare, Settings, ShieldCheck, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Organization={organization_id:string;role:string;organizations?:{id:string;name:string;slug:string;status:string}};
@@ -13,12 +13,14 @@ const modules=[{name:"Projets",path:"projects",icon:BriefcaseBusiness},{name:"Ap
 export default function DashboardPage(){
  const router=useRouter(); const [email,setEmail]=useState(""); const [orgs,setOrgs]=useState<Organization[]>([]);
  const [selected,setSelected]=useState(""); const [counts,setCounts]=useState<Record<string,number>>({});
- const [busy,setBusy]=useState(true); const [error,setError]=useState("");
+ const [busy,setBusy]=useState(true); const [error,setError]=useState(""); const [isPilot,setIsPilot]=useState(false);
  useEffect(()=>{let active=true;(async()=>{
   try{
    const supabase=createClient();const {data:{session},error:authError}=await supabase.auth.getSession();
    if(authError||!session){router.replace("/login");return;}
    if(!active)return;setEmail(session.user.email??"");
+   const pilotResponse=await fetch(`${base}/api/v1/platform/pilot/overview/`,{headers,cache:"no-store"});
+   if(active)setIsPilot(pilotResponse.ok);
    const base="/api/backend";
    const headers={Authorization:`Bearer ${session.access_token}`,Accept:"application/json"};
    const response=await fetch(`${base}/api/v1/organizations/`,{headers,cache:"no-store"});
@@ -35,7 +37,7 @@ export default function DashboardPage(){
  async function signOut(){const supabase=createClient();await supabase.auth.signOut();router.replace("/login");router.refresh();}
  const totalProjects=counts.projects??0,totalApps=counts.applications??0,totalIncidents=counts.incidents??0;
  return <div className="shell"><header className="topbar"><Link href="/" className="brand"><div className="brandmark">Z</div><span>ZIRCON<em>AI</em></span></Link><div style={{display:"flex",alignItems:"center",gap:12}}><span className="user-pill">{email||"Session utilisateur"}</span><button className="btn btn-ghost" onClick={signOut}><LogOut size={15}/> Déconnexion</button></div></header>
- <div className="dashboard"><aside className="sidebar"><div className="side-label">Workspace</div><Link href="/dashboard" className="side-link active"><LayoutDashboard size={17}/> Vue d'ensemble</Link><div className="side-label" style={{marginTop:18}}>Opérations</div>{modules.map(m=><Link href={`/dashboard/${m.path}`} className="side-link" key={m.path}><m.icon size={16}/>{m.name}</Link>)}<div className="side-label" style={{marginTop:18}}>Configuration</div><div className="side-link"><Settings size={16}/> Paramètres</div></aside>
+ <div className="dashboard"><aside className="sidebar"><div className="side-label">Workspace</div><Link href="/dashboard" className="side-link active"><LayoutDashboard size={17}/> Vue d'ensemble</Link><div className="side-label" style={{marginTop:18}}>Opérations</div>{modules.map(m=><Link href={`/dashboard/${m.path}`} className="side-link" key={m.path}><m.icon size={16}/>{m.name}</Link>)}<div className="side-label" style={{marginTop:18}}>Configuration</div><div className="side-link"><Settings size={16}/> Paramètres</div><div className="side-label" style={{marginTop:18}}>Configuration</div><div className="side-link"><Settings size={16}/> Paramètres</div>{isPilot&&<><div className="side-label" style={{marginTop:18}}>Administration</div><Link href="/dashboard/pilot" className="side-link"><ShieldCheck size={16}/> Pilot Control Center</Link></>}</aside>
  <main className="main"><div className="main-head"><div><div className="eyebrow">Workspace / Overview</div><h1>Vue d'ensemble</h1><p>Bienvenue dans votre espace de pilotage ZirconAI.</p></div><span className="tag">Données en direct · API</span></div>
  {error&&<div className="message error">{error} Vérifiez les variables d'environnement et la disponibilité de l'API.</div>}
  {busy?<div className="loading">Chargement de vos organisations et de vos données…</div>:<>
