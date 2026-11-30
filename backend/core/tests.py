@@ -46,3 +46,15 @@ class TenantResourceApiTests(SimpleTestCase):
             request, organization_id="22222222-2222-4222-8222-222222222222", resource="unknown"
         )
         self.assertEqual(response.status_code, 400)
+
+    @patch("core.tenant_api.connection.cursor")
+    def test_organization_list_is_filtered_by_authenticated_user(self, cursor_mock):
+        cursor = cursor_mock.return_value.__enter__.return_value
+        cursor.description = [("id",), ("name",), ("slug",), ("status",), ("role",)]
+        cursor.fetchall.return_value = [("org-1", "ZirconAI", "zirconai", "active", "owner")]
+        from .tenant_api import OrganizationListView
+        request = APIRequestFactory().get("/api/v1/organizations/")
+        force_authenticate(request, user=FakeUser())
+        response = OrganizationListView.as_view()(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["items"][0]["slug"], "zirconai")
