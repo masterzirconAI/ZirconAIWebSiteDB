@@ -7,10 +7,10 @@
 - Six Supabase migrations applied and recorded, including core schema, delivery/CRM/AI modules and index tuning.
 - Supabase Security Advisor: no findings at the latest check.
 - Django foundation, health endpoint, Dockerfile and GitHub Actions workflow are in the feature branch.
-- Supabase asymmetric JWT validation, authenticated current-user endpoint and RLS-scoped organization listing endpoint added. The latter forwards the user's verified JWT and publishable key to PostgREST; it does not use a service-role key.
+- Supabase asymmetric JWT validation, authenticated current-user endpoint, RLS-scoped organization listing and eight tenant-scoped read-only collection endpoints added. Requests forward the verified user's JWT to PostgREST and rely on RLS; no service-role key is used.
 
 ## Remaining before production
-- Complete CRUD APIs with tenant-membership authorization on every query and mutation; the current organization listing is read-only.
+- Write APIs and complete role-based authorization workflows; current project/application/CRM/support/monitoring/maintenance collection APIs are read-only and RLS-scoped.
 - Monitoring ingestion credentials, event deduplication, metric storage, alert evaluation and background workers.
 - Victor provider adapters, tool permissions, cost controls, audit trail and human approval execution.
 - Pilot and client portal frontend, CRM screens, project lifecycle UI and Foundation Studio dashboards.
