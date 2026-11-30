@@ -19,7 +19,11 @@ function LoginForm() {
       const supabase = createClient();
       const {error} = await supabase.auth.signInWithPassword({email,password});
       if(error) throw error;
-      router.replace(params.get("next") || "/dashboard");
+      const nextPath = params.get("next");
+      const destination = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") && !nextPath.includes("\\")
+        ? nextPath
+        : "/dashboard";
+      router.replace(destination);
       router.refresh();
     } catch(e) { setError(e instanceof Error ? e.message : "Connexion impossible."); }
     finally { setBusy(false); }
