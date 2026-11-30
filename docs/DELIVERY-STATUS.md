@@ -31,6 +31,14 @@
 - Current live grants on the eight operational collections are SELECT-only, and the live RLS policies are SELECT-only. This is intentional and prevents the UI from making unsupported writes.
 - Do not enable INSERT/UPDATE/DELETE or expose CRUD controls until the role-to-action matrix is agreed, matching RLS policies are reviewed, and backend/API tests verify tenant isolation and privilege boundaries.
 
+## Authorization design progress
+- Added `docs/ROLE-PERMISSIONS.md` as a proposed role/action matrix for the ten role values already permitted by the live membership constraint.
+- The matrix explicitly keeps Pilot access scoped and audited, prevents hard deletes, protects the last owner, and requires organization-safe relationship checks and field allowlists.
+- No write grants, RLS write policies, memberships or production records were changed. The matrix remains a proposal awaiting product approval and integration tests.
+- Verified live `organization_memberships` currently contains no rows; real membership-based role tests and end-to-end workspace tests therefore remain blocked until a controlled Pilot/Owner bootstrap is performed.
+- Corrected the task workspace date field to match the live schema (`project_tasks.due_at`).
+- Latest CI status cannot be confirmed through the available GitHub status/run lookup for the newest commits; prior successful runs do not validate the current head.
+
 ## Security boundaries
 - No Supabase secret/service-role key is stored in Git or exposed to the frontend.
 - API JWT validation uses the project's JWKS endpoint and restricts accepted algorithms to ES256/RS256.
