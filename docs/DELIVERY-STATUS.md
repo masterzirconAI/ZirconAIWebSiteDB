@@ -19,6 +19,18 @@
 - Provision production secrets, backups, observability and deployment pipeline.
 - Create the first ZirconAI organization and bootstrap the first Pilot account securely through Supabase Auth; no fixed password is seeded.
 
+## Frontend progress (feature/zirconai-frontend-supabase)
+- Next.js 15 / React 19 frontend includes the public landing page, Supabase email/password sign-up and sign-in, session middleware, protected dashboard and sign-out.
+- Dashboard exposes navigation to the project workspace and all seven other operational workspaces: applications, incidents, service requests, tasks, CRM contacts, monitoring events and maintenance plans.
+- Project workspace includes organization-scoped read-only listing, search and status filtering. The other workspaces use the same authenticated, organization-scoped read-only API pattern.
+- Login redirect validates the local destination to prevent an external redirect.
+- Frontend CI and Django CI passed on earlier commits. The latest UI commits have not yet produced a confirmed CI status; rerun/verify CI before merging.
+- Frontend currently shows at most 100 records per collection; pagination, CRUD, detail views, role management, invitations and billing remain outstanding.
+
+## Database write-access decision
+- Current live grants on the eight operational collections are SELECT-only, and the live RLS policies are SELECT-only. This is intentional and prevents the UI from making unsupported writes.
+- Do not enable INSERT/UPDATE/DELETE or expose CRUD controls until the role-to-action matrix is agreed, matching RLS policies are reviewed, and backend/API tests verify tenant isolation and privilege boundaries.
+
 ## Security boundaries
 - No Supabase secret/service-role key is stored in Git or exposed to the frontend.
 - API JWT validation uses the project's JWKS endpoint and restricts accepted algorithms to ES256/RS256.
