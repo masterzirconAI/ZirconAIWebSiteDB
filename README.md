@@ -14,7 +14,7 @@ Le schéma Supabase de base est déployé : 20 tables, RLS activé, accès anony
 Le backend Django comprend la configuration, l'endpoint de santé, la validation des JWT Supabase par JWKS et `GET /api/v1/me/`. La branche contient les tests et le pipeline CI. La plateforme complète et son déploiement de production restent en cours.
 
 ## Démarrage local
-Python 3.12+.
+Python 3.10+.
 
 ```bash
 python -m venv .venv
