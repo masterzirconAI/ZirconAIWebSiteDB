@@ -10,7 +10,7 @@
 ## Pré-requis à vérifier dans le Manager OVH
 1. Ouvrir Web Cloud > Hébergements > sélectionner l'offre Cloud Web.
 2. Vérifier qu'un moteur d'exécution Python est disponible et relever sa version exacte.
-3. Le projet demande Python >= 3.12. La documentation OVH consultée décrit un moteur nommé `python-3`, mais ne garantit pas la version mineure disponible sur chaque offre. Vérifier impérativement `python3 --version` en SSH et la version de l'interpréteur réellement associée au moteur. Ne pas installer le projet si elle est inférieure à 3.12 : faire confirmer par OVH la version supportée ou héberger l'API sur un runtime compatible.
+3. Le projet demande Python >= 3.10. La documentation OVH consultée décrit un moteur nommé `python-3`, mais ne garantit pas la version mineure disponible sur chaque offre. Vérifier impérativement `python3 --version` en SSH et la version de l'interpréteur réellement associée au moteur. Ne pas installer le projet si elle est inférieure à 3.12 : faire confirmer par OVH la version supportée ou héberger l'API sur un runtime compatible.
 4. Dans Multisite, associer le sous-domaine API au moteur Python et définir le dossier racine sur le répertoire contenant `server.py` (racine du dépôt).
 5. Dans le moteur Python, utiliser le script de lancement `server.py`, le dossier public `public` et l'environnement `production`.
 
