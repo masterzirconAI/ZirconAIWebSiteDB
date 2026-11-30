@@ -15,7 +15,8 @@
 - Victor provider adapters, tool permissions, cost controls, audit trail and human approval execution.
 - Pilot and client portal frontend, CRM screens, project lifecycle UI and Foundation Studio dashboards.
 - Automated RLS policy tests, runtime integration tests, pinned dependency lockfile and successful CI run.
-- Provision hosting, production secrets, DNS/TLS, backups, observability and deployment pipeline.
+- OVH Cloud Web deployment entry point (`server.py`), static-assets target (`public/static`) and deployment runbook added to the branch; actual OVH runtime version, multisite, DNS/TLS, environment variables and SSH installation still require account-side configuration.
+- Provision production secrets, backups, observability and deployment pipeline.
 - Create the first ZirconAI organization and bootstrap the first Pilot account securely through Supabase Auth; no fixed password is seeded.
 
 ## Security boundaries
