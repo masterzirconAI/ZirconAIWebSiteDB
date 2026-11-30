@@ -24,7 +24,6 @@ class IdentityEndpointTests(SimpleTestCase):
 
 
 class TenantResourceApiTests(SimpleTestCase):
-    @patch("core.tenant_api.require_membership")
     @patch("core.tenant_api._query_rows")
     @patch("core.tenant_api.require_membership")
     def test_projects_are_scoped_to_requested_organization(self, membership_mock, rows_mock):
