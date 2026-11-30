@@ -1,6 +1,6 @@
 # ZirconAI Frontend
 
-Next.js 15 App Router frontend for the ZirconAI platform. Supabase Auth manages browser/server sessions; the dashboard calls the existing Django API, which forwards the user's JWT to Supabase/PostgREST so database RLS remains authoritative.
+Next.js 15 App Router frontend for ZirconAI. Supabase Auth manages browser/server sessions. The dashboard calls Django through a same-origin Next.js route handler; Django forwards the user's verified JWT to Supabase/PostgREST, where RLS remains authoritative.
 
 ## Local setup
 
@@ -14,7 +14,7 @@ npm run dev
 Set:
 - `NEXT_PUBLIC_SUPABASE_URL=https://unygwjayhkutkuciethp.supabase.co`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the project's publishable key (never use a secret/service-role key)
-- `NEXT_PUBLIC_API_BASE_URL` = Django API URL, e.g. `http://127.0.0.1:8000`
+- `API_BASE_URL` = Django API URL, e.g. `http://127.0.0.1:8000` (server-side only)
 
 Open http://localhost:3000.
 
@@ -23,7 +23,7 @@ Open http://localhost:3000.
 - `/` public landing page
 - `/login` Supabase email/password login
 - `/signup` Supabase account registration
-- `/dashboard` authenticated dashboard; fetches organizations and read-only tenant collections through Django
+- `/dashboard` authenticated dashboard; fetches organizations and read-only tenant collections through a same-origin Next.js proxy to Django
 
 ## Vercel
 
@@ -31,10 +31,10 @@ Create a separate Vercel project for this frontend:
 - Root Directory: `frontend`
 - Framework: Next.js
 - Production branch: merge the reviewed frontend branch into the chosen production branch first
-- Add the three environment variables above to Preview and Production environments
+- Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `API_BASE_URL` to Preview and Production environments
 - Deploy Preview first and verify sign-up, login, dashboard and sign-out
 
-The Django API must allow the frontend's origin in CORS/CSRF settings before browser requests are made from the deployed frontend. Do not expose `SUPABASE_SECRET_KEY`, `service_role`, database passwords, or Django secrets in `NEXT_PUBLIC_*` variables.
+The Next.js proxy avoids browser CORS calls to Django. Do not expose `SUPABASE_SECRET_KEY`, `service_role`, database passwords, or Django secrets in `NEXT_PUBLIC_*` variables.
 
 ## Current scope
 
