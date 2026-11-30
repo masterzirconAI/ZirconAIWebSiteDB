@@ -294,11 +294,7 @@ class PlatformPilotOverviewTests(SimpleTestCase):
         return request
 
     @override_settings(SUPABASE_URL="https://example.supabase.co", SUPABASE_SECRET_KEY="server-only")
-    @patch("core.platform_pilot._supabase_get")
-    def test_registered_pilot_receives_aggregated_overview(self, mock_get):
-        mock_get.side_effect = [
-            None,  # require_platform_pilot is patched separately below
-        ]
+    def test_registered_pilot_receives_aggregated_overview(self):
         with patch("core.platform_pilot.require_platform_pilot") as gate, patch(
             "core.platform_pilot._supabase_get",
             side_effect=[
@@ -317,11 +313,12 @@ class PlatformPilotOverviewTests(SimpleTestCase):
         self.assertEqual(len(response.data["recent_audit"]), 1)
 
     @override_settings(SUPABASE_URL="https://example.supabase.co", SUPABASE_SECRET_KEY="server-only")
-    @patch("core.platform_pilot.require_platform_pilot", side_effect=__import__("rest_framework.exceptions").exceptions.PermissionDenied)
-    def test_non_pilot_is_forbidden_before_global_data_is_read(self, gate):
-        with patch("core.platform_pilot._supabase_get") as query:
-            from .platform_pilot import PlatformPilotOverviewView
-            response = PlatformPilotOverviewView.as_view()(self.make_request())
+    def test_non_pilot_is_forbidden_before_global_data_is_read(self):
+        from rest_framework.exceptions import PermissionDenied
+        with patch("core.platform_pilot.require_platform_pilot", side_effect=PermissionDenied("Pilot only")):
+            with patch("core.platform_pilot._supabase_get") as query:
+                from .platform_pilot import PlatformPilotOverviewView
+                response = PlatformPilotOverviewView.as_view()(self.make_request())
 
         self.assertEqual(response.status_code, 403)
         query.assert_not_called()
