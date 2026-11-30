@@ -9,7 +9,8 @@ const ALLOWED = new Set([
   "api/v1/tasks",
   "api/v1/crm/contacts",
   "api/v1/monitoring/events",
-  "api/v1/maintenance/plans"
+  "api/v1/maintenance/plans",
+  "api/v1/platform/pilot/overview"
 ]);
 
 export async function GET(
