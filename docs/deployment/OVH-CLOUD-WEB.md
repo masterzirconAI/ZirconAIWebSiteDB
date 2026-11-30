@@ -10,11 +10,11 @@
 ## Pré-requis à vérifier dans le Manager OVH
 1. Ouvrir Web Cloud > Hébergements > sélectionner l'offre Cloud Web.
 2. Vérifier qu'un moteur d'exécution Python est disponible et relever sa version exacte.
-3. Le projet demande Python >= 3.12. Ne pas déployer si le moteur disponible est inférieur : demander une version compatible ou prévoir un runtime différent.
+3. Le projet demande Python >= 3.12. La documentation OVH consultée décrit un moteur nommé `python-3`, mais ne garantit pas la version mineure disponible sur chaque offre. Vérifier impérativement `python3 --version` en SSH et la version de l'interpréteur réellement associée au moteur. Ne pas installer le projet si elle est inférieure à 3.12 : faire confirmer par OVH la version supportée ou héberger l'API sur un runtime compatible.
 4. Dans Multisite, associer le sous-domaine API au moteur Python et définir le dossier racine sur le répertoire contenant `server.py` (racine du dépôt).
 5. Dans le moteur Python, utiliser le script de lancement `server.py`, le dossier public `public` et l'environnement `production`.
 
-OVH décrit officiellement l'exécution d'applications Django sur Cloud Web avec un moteur Python, un script `server.py`, un virtualenv et un redémarrage du daemon depuis Multisite. Les commandes exactes de leur ancien tutoriel doivent être adaptées à la version Python réellement proposée par l'offre.
+OVH documente officiellement l'exécution d'applications Django sur Cloud Web : moteur Python, script `server.py`, dossier public `public`, multisite associé, virtualenv et redémarrage du daemon. Le tutoriel officiel présente des commandes anciennes ; elles ne doivent pas être copiées sans vérifier les versions actuelles. Références : [guide Cloud Web OVH](https://docs.ovhcloud.com/fr/guides/web-cloud/web-hosting/getting-started-cloud-web) et [guide Django Cloud Web](https://docs.ovhcloud.com/fr/guides/web-cloud/web-hosting/install-django-cms-on-cloud-web).
 
 ## Variables d'environnement à créer dans le Manager OVH
 Créer les variables dans l'onglet Variables d'environnement. Ne pas déposer de secrets dans GitHub ni dans le répertoire public.
@@ -42,13 +42,14 @@ python -m pip install .
 python backend/manage.py check
 python backend/manage.py check --deploy
 python backend/manage.py collectstatic --noinput
+# Le dossier public/static doit contenir les fichiers collectés
 ```
 
 Si le binaire `python3` ne correspond pas au moteur Python sélectionné dans OVH, utiliser le chemin Python fourni par le moteur. Vérifier que la version est >= 3.12 avant d'installer les dépendances.
 
 ## Redémarrage et vérification
 1. Dans OVH Manager > Multisite, redémarrer le daemon Python du sous-domaine API.
-2. Tester `https://<sous-domaine-api>/api/v1/health/`.
+2. Tester `https://<sous-domaine-api>/api/v1/health/` ; la réponse attendue est un JSON avec `status: ok` et `database: ok`.
 3. Tester `GET /api/v1/me/` avec un JWT Supabase valide.
 4. Vérifier les logs et les fichiers statiques.
 5. Ne basculer aucun domaine public existant avant validation du sous-domaine de test.
