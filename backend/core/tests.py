@@ -72,3 +72,106 @@ class TenantCollectionEndpointTests(SimpleTestCase):
         sent_request = mock_urlopen.call_args.args[0]
         self.assertIn(f"organization_id=eq.{org_id}", sent_request.full_url)
         self.assertEqual(sent_request.get_header("Authorization"), "Bearer verified.jwt")
+
+
+from io import StringIO
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from unittest.mock import patch
+
+
+class BootstrapOrganizationOwnerCommandTests(SimpleTestCase):
+    @override_settings(
+        SUPABASE_URL="https://example.supabase.co",
+        SUPABASE_SECRET_KEY="server-only-test-secret",
+    )
+    @patch("core.management.commands.bootstrap_organization_owner.Command._request")
+    def test_default_run_is_dry_run_and_does_not_create_records(self, mock_request):
+        mock_request.side_effect = [
+            {"users": [{"id": "user-123", "email": "owner@example.com", "email_confirmed_at": "2026-01-01T00:00:00Z"}]},
+            [],
+        ]
+        output = StringIO()
+
+        call_command(
+            "bootstrap_organization_owner",
+            email="owner@example.com",
+            organization_name="ZirconAI",
+            organization_slug="zirconai",
+            stdout=output,
+        )
+
+        self.assertIn("DRY RUN", output.getvalue())
+        self.assertEqual(mock_request.call_count, 2)
+        self.assertEqual(
+            [call.args[0] for call in mock_request.call_args_list],
+            ["GET", "GET"],
+        )
+
+    @override_settings(
+        SUPABASE_URL="https://example.supabase.co",
+        SUPABASE_SECRET_KEY="server-only-test-secret",
+    )
+    @patch("core.management.commands.bootstrap_organization_owner.Command._request")
+    def test_apply_requires_explicit_confirmation(self, mock_request):
+        with self.assertRaises(CommandError):
+            call_command(
+                "bootstrap_organization_owner",
+                email="owner@example.com",
+                organization_name="ZirconAI",
+                organization_slug="zirconai",
+                apply=True,
+            )
+        mock_request.assert_not_called()
+
+    @override_settings(
+        SUPABASE_URL="https://example.supabase.co",
+        SUPABASE_SECRET_KEY="server-only-test-secret",
+    )
+    @patch("core.management.commands.bootstrap_organization_owner.Command._request")
+    def test_apply_creates_org_owner_and_audit_record(self, mock_request):
+        mock_request.side_effect = [
+            {"users": [{"id": "user-123", "email": "owner@example.com", "email_confirmed_at": "2026-01-01T00:00:00Z"}]},
+            [],
+            [{"id": "org-123"}],
+            [{"id": "membership-123"}],
+            None,
+        ]
+
+        call_command(
+            "bootstrap_organization_owner",
+            email="owner@example.com",
+            organization_name="ZirconAI",
+            organization_slug="zirconai",
+            apply=True,
+            confirm="CREATE_ORG_AND_OWNER",
+            stdout=StringIO(),
+        )
+
+        self.assertEqual(mock_request.call_count, 5)
+        membership_call = mock_request.call_args_list[3]
+        self.assertEqual(membership_call.args[0], "POST")
+        self.assertEqual(
+            membership_call.args[2],
+            {"organization_id": "org-123", "user_id": "user-123", "role": "owner"},
+        )
+
+    @override_settings(
+        SUPABASE_URL="https://example.supabase.co",
+        SUPABASE_SECRET_KEY="server-only-test-secret",
+    )
+    @patch("core.management.commands.bootstrap_organization_owner.Command._request")
+    def test_unconfirmed_auth_user_is_rejected(self, mock_request):
+        mock_request.return_value = {
+            "users": [{"id": "user-123", "email": "owner@example.com", "email_confirmed_at": None}]
+        }
+
+        with self.assertRaises(CommandError):
+            call_command(
+                "bootstrap_organization_owner",
+                email="owner@example.com",
+                organization_name="ZirconAI",
+                organization_slug="zirconai",
+            )
+
+        self.assertEqual(mock_request.call_count, 1)
