@@ -39,6 +39,10 @@
 - Corrected the task workspace date field to match the live schema (`project_tasks.due_at`).
 - Latest CI status cannot be confirmed through the available GitHub status/run lookup for the newest commits; prior successful runs do not validate the current head.
 
+## Backend API security tests
+- Expanded Django endpoint tests to cover verified-user token forwarding, user-scoped membership lookup, missing Supabase configuration, invalid organization UUIDs, RLS-denied upstream responses, unexpected upstream payloads, and rejection of write methods on read-only collection endpoints.
+- Tests are committed but have not yet been confirmed green in GitHub Actions on the current branch head.
+
 ## Security boundaries
 - No Supabase secret/service-role key is stored in Git or exposed to the frontend.
 - API JWT validation uses the project's JWKS endpoint and restricts accepted algorithms to ES256/RS256.
