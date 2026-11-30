@@ -49,3 +49,11 @@
 - Only verified token subject identifies the user; authorization roles must come from `organization_memberships`, never `user_metadata`.
 - Authenticated SQL grants are read-only. All business writes must go through a privileged backend with explicit tenant checks.
 - No production deployment or live user bootstrap has been performed.
+
+## Pilot Control Center frontend progress
+- Added `/dashboard/pilot`, a read-only Next.js platform overview that calls the protected Django Pilot endpoint through the backend proxy.
+- Dashboard navigation displays the Pilot link only when the protected endpoint confirms access. Django's platform_pilots registry remains the actual authorization boundary.
+- Added the Pilot overview endpoint to the frontend proxy allowlist and enabled frontend CI on this feature branch.
+- The frontend depends on the backend endpoint and `platform_pilots` migration from the secure-bootstrap branch/PR #3. Merge backend prerequisites before integrating this UI branch.
+- No production migration, Pilot account, organization lifecycle mutation or membership change was performed.
+- CI for this branch must pass before merge; prior CI runs do not validate this new UI.
