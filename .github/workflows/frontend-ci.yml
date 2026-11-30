@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/zirconai-frontend-supabase
+      - feature/zirconai-pilot-control-center
   pull_request:
     paths:
       - "frontend/**"
