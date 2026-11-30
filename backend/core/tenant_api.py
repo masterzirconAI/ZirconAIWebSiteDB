@@ -17,14 +17,25 @@ RESOURCE_CONFIG = {
 }
 
 
-def require_membership(organization_id, user_id, write=False):
+def _query_rows(query, params):
     with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT role FROM public.organization_memberships "
-            "WHERE organization_id = %s AND user_id = %s",
-            [str(organization_id), str(user_id)],
-        )
-        row = cursor.fetchone()
+        cursor.execute(query, params)
+        columns = [column[0] for column in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+
+def _query_one(query, params):
+    with connection.cursor() as cursor:
+        cursor.execute(query, params)
+        return cursor.fetchone()
+
+
+def require_membership(organization_id, user_id, write=False):
+    row = _query_one(
+        "SELECT role FROM public.organization_memberships "
+        "WHERE organization_id = %s AND user_id = %s",
+        [str(organization_id), str(user_id)],
+    )
     if not row:
         raise PermissionDenied("You are not a member of this organization.")
     role = row[0]
@@ -37,17 +48,14 @@ class OrganizationListView(APIView):
     """List only organizations for which the authenticated user has a membership."""
 
     def get(self, request):
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT o.id, o.name, o.slug, o.status, m.role "
-                "FROM public.organizations o "
-                "JOIN public.organization_memberships m ON m.organization_id = o.id "
-                "WHERE m.user_id = %s AND o.status = 'active' "
-                "ORDER BY o.name",
-                [str(request.user.id)],
-            )
-            columns = [column[0] for column in cursor.description]
-            organizations = [dict(zip(columns, row)) for row in cursor.fetchall()]
+        organizations = _query_rows(
+            "SELECT o.id, o.name, o.slug, o.status, m.role "
+            "FROM public.organizations o "
+            "JOIN public.organization_memberships m ON m.organization_id = o.id "
+            "WHERE m.user_id = %s AND o.status = 'active' "
+            "ORDER BY o.name",
+            [str(request.user.id)],
+        )
         return Response({"items": organizations})
 
 
@@ -65,14 +73,11 @@ class OrganizationResourcesView(APIView):
             offset = max(int(request.query_params.get("offset", 0)), 0)
         except (TypeError, ValueError):
             raise ValidationError({"pagination": "limit and offset must be integers."})
-        with connection.cursor() as cursor:
-            cursor.execute(
-                f"SELECT {projection} FROM public.{table} "
-                f"WHERE organization_id = %s ORDER BY {order_column} DESC LIMIT %s OFFSET %s",
-                [str(organization_id), limit, offset],
-            )
-            columns = [column[0] for column in cursor.description]
-            rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+        rows = _query_rows(
+            f"SELECT {projection} FROM public.{table} "
+            f"WHERE organization_id = %s ORDER BY {order_column} DESC LIMIT %s OFFSET %s",
+            [str(organization_id), limit, offset],
+        )
         return Response({"items": rows, "limit": limit, "offset": offset})
 
     def post(self, request, organization_id, resource):
