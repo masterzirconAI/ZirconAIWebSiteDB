@@ -11,6 +11,7 @@ from rest_framework.exceptions import AuthenticationFailed
 class SupabasePrincipal:
     id: str
     email: str | None = None
+    access_token: str | None = None
 
     @property
     def pk(self):
@@ -69,7 +70,7 @@ class SupabaseJWTAuthentication(BaseAuthentication):
         if not subject:
             raise AuthenticationFailed("Supabase token has no subject.")
         # Authorization roles must come from organization_memberships, never user_metadata.
-        return SupabasePrincipal(id=str(subject), email=claims.get("email")), claims
+        return SupabasePrincipal(id=str(subject), email=claims.get("email"), access_token=token), claims
 
     def authenticate_header(self, request):
         return "Bearer"
