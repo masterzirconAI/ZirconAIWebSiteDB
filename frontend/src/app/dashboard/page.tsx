@@ -19,7 +19,7 @@ export default function DashboardPage(){
    const supabase=createClient();const {data:{session},error:authError}=await supabase.auth.getSession();
    if(authError||!session){router.replace("/login");return;}
    if(!active)return;setEmail(session.user.email??"");
-   const base=(process.env.NEXT_PUBLIC_API_BASE_URL||"").replace(/\/$/,"");
+   const base="/api/backend";
    const headers={Authorization:`Bearer ${session.access_token}`,Accept:"application/json"};
    const response=await fetch(`${base}/api/v1/organizations/`,{headers,cache:"no-store"});
    if(!response.ok)throw new Error(response.status===503?"L'API Django ou Supabase n'est pas encore configurée.":`Erreur API organisations (${response.status}).`);
