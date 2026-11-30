@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, BriefcaseBusiness, RefreshCw, Search } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+
+type Organization = { organization_id: string; role: string; organizations?: { id: string; name: string; slug: string; status: string } };
+type Project = {
+  id: string; organization_id: string; code: string; name: string;
+  description: string | null; lifecycle_stage: string; status: string;
+  created_at: string; updated_at: string;
+};
+const stages: Record<string,string> = {
+  request: "Demande", discovery: "Découverte", analysis: "Analyse", architecture: "Architecture",
+  planning: "Planification", development: "Développement", testing: "Tests",
+  deployment: "Déploiement", hypercare: "Hypercare", maintenance: "Maintenance",
+  improvement: "Amélioration", closed: "Clôturé"
+};
+const statuses: Record<string,string> = {
+  draft: "Brouillon", active: "Actif", on_hold: "En pause", completed: "Terminé", cancelled: "Annulé"
+};
+
+export default function ProjectsPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [organizationId, setOrganizationId] = useState("");
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async (orgId: string, token: string) => {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(`/api/backend/api/v1/projects/?organization_id=${encodeURIComponent(orgId)}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store"
+      });
+      if (!response.ok) throw new Error(response.status === 503 ? "Le service de données est indisponible." : `Chargement impossible (${response.status}).`);
+      const payload = await response.json();
+      setProjects(Array.isArray(payload.results) ? payload.results : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impossible de charger les projets.");
+      setProjects([]);
+    } finally { setBusy(false); }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const supabase = createClient();
+        const { data: { session }, error: authError } = await supabase.auth.getSession();
+        if (authError || !session) { router.replace("/login"); return; }
+        if (!active) return;
+        setEmail(session.user.email ?? "");
+        const response = await fetch("/api/backend/api/v1/organizations/", {
+          headers: { Authorization: `Bearer ${session.access_token}`, Accept: "application/json" }, cache: "no-store"
+        });
+        if (!response.ok) throw new Error(`Chargement des organisations impossible (${response.status}).`);
+        const payload = await response.json();
+        const orgs: Organization[] = Array.isArray(payload.results) ? payload.results : [];
+        if (!active) return;
+        setOrganizations(orgs);
+        const firstId = orgs[0]?.organization_id ?? "";
+        setOrganizationId(firstId);
+        if (firstId) await load(firstId, session.access_token);
+        else setBusy(false);
+      } catch (e) {
+        if (active) { setError(e instanceof Error ? e.message : "Erreur inattendue."); setBusy(false); }
+      }
+    })();
+    return () => { active = false; };
+  }, [router, load]);
+
+  const filtered = useMemo(() => projects.filter(project => {
+    const term = query.trim().toLocaleLowerCase();
+    const matchesText = !term || [project.name, project.code, project.description ?? ""].some(value => value.toLocaleLowerCase().includes(term));
+    return matchesText && (status === "all" || project.status === status);
+  }), [projects, query, status]);
+
+  async function changeOrganization(nextId: string) {
+    setOrganizationId(nextId);
+    const { data: { session } } = await createClient().auth.getSession();
+    if (session && nextId) await load(nextId, session.access_token);
+    else setProjects([]);
+  }
+
+  return <div className="shell">
+    <header className="topbar">
+      <Link href="/" className="brand"><div className="brandmark">Z</div><span>ZIRCON<em>AI</em></span></Link>
+      <div style={{display:"flex",alignItems:"center",gap:12}}><span className="user-pill">{email || "Session utilisateur"}</span><button className="btn btn-ghost" onClick={async()=>{await createClient().auth.signOut();router.replace("/login");}}>Déconnexion</button></div>
+    </header>
+    <main className="main" style={{maxWidth:1250,margin:"0 auto",width:"100%"}}>
+      <div className="main-head">
+        <div><Link href="/dashboard" className="muted" style={{display:"inline-flex",alignItems:"center",gap:7,marginBottom:12}}><ArrowLeft size={14}/> Retour au dashboard</Link><div className="eyebrow">Workspace / Delivery</div><h1>Projets</h1><p>Consultez les projets accessibles dans l'organisation sélectionnée.</p></div>
+        <span className="tag">Lecture seule · RLS activé</span>
+      </div>
+      {organizations.length > 1 && <div className="data-card" style={{marginBottom:16,maxWidth:520}}><label htmlFor="org-select" className="muted">Organisation</label><select id="org-select" value={organizationId} onChange={e=>changeOrganization(e.target.value)} style={{display:"block",width:"100%",marginTop:8,padding:12,borderRadius:9,background:"#0b1422",color:"var(--text)",border:"1px solid var(--line)"}}>{organizations.map(org=><option key={org.organization_id} value={org.organization_id}>{org.organizations?.name ?? org.organization_id}</option>)}</select></div>}
+      <section className="stats" style={{gridTemplateColumns:"repeat(2,minmax(0,1fr))",maxWidth:520}}>
+        <div className="stat-card"><small>Projets visibles</small><strong>{projects.length}</strong><span>Selon vos droits d'organisation</span></div>
+        <div className="stat-card"><small>Résultats filtrés</small><strong>{filtered.length}</strong><span>Sur la page chargée</span></div>
+      </section>
+      <section className="data-card" style={{marginTop:18}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:18}}>
+          <div><h3 style={{margin:0}}>Liste des projets</h3><p className="muted">Recherche par nom, code ou description.</p></div>
+          <button className="btn btn-ghost" disabled={!organizationId || busy} onClick={async()=>{const {data:{session}}=await createClient().auth.getSession();if(session&&organizationId)await load(organizationId,session.access_token);}}><RefreshCw size={15}/> Actualiser</button>
+        </div>
+        <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:16}}>
+          <div style={{position:"relative",flex:"1 1 240px"}}><Search size={16} style={{position:"absolute",left:12,top:13,color:"var(--muted)"}}/><input aria-label="Rechercher un projet" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher un projet…" style={{width:"100%",padding:"11px 12px 11px 36px",borderRadius:9,border:"1px solid var(--line)",background:"#0b1422",color:"var(--text)"}}/></div>
+          <select aria-label="Filtrer par statut" value={status} onChange={e=>setStatus(e.target.value)} style={{padding:11,borderRadius:9,border:"1px solid var(--line)",background:"#0b1422",color:"var(--text)"}}><option value="all">Tous les statuts</option>{Object.entries(statuses).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>
+        </div>
+        {error && <div className="message error">{error}</div>}
+        {busy ? <div className="loading">Chargement des projets…</div> :
+          !organizationId ? <div className="empty">Aucune organisation n'est associée à ce compte. Demandez à un administrateur de vous ajouter à une organisation.</div> :
+          filtered.length === 0 ? <div className="empty">{projects.length ? "Aucun projet ne correspond à vos filtres." : "Aucun projet n'est encore disponible dans cette organisation."}</div> :
+          <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:650}}>
+            <thead><tr style={{textAlign:"left",color:"var(--muted)",borderBottom:"1px solid var(--line)"}}>{["Code","Projet","Étape","Statut","Créé le"].map(label=><th key={label} style={{padding:"12px 10px",fontWeight:600}}>{label}</th>)}</tr></thead>
+            <tbody>{filtered.map(project=><tr key={project.id} style={{borderBottom:"1px solid rgba(145,162,186,.1)"}}>
+              <td style={{padding:"14px 10px",whiteSpace:"nowrap"}}>{project.code || "—"}</td>
+              <td style={{padding:"14px 10px",minWidth:220}}><strong>{project.name}</strong>{project.description&&<div className="muted" style={{marginTop:5,maxWidth:400}}>{project.description}</div>}</td>
+              <td style={{padding:"14px 10px"}}>{stages[project.lifecycle_stage] ?? project.lifecycle_stage}</td>
+              <td style={{padding:"14px 10px"}}><span className="tag">{statuses[project.status] ?? project.status}</span></td>
+              <td style={{padding:"14px 10px",whiteSpace:"nowrap"}}>{project.created_at ? new Date(project.created_at).toLocaleDateString("fr-FR") : "—"}</td>
+            </tr>)}</tbody>
+          </table></div>}
+        <p className="muted" style={{marginTop:15}}>La liste est limitée à 100 lignes par l'API. Les opérations de création et de modification restent désactivées tant que les autorisations d'écriture par rôle ne sont pas définies.</p>
+      </section>
+    </main>
+  </div>;
+}
