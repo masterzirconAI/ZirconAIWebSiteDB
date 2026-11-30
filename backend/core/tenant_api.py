@@ -1,5 +1,4 @@
 from django.db import connection, transaction
-from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -32,6 +31,24 @@ def require_membership(organization_id, user_id, write=False):
     if write and role not in {"owner", "pilot", "admin", "project_manager", "tech_lead"}:
         raise PermissionDenied("Your organization role cannot perform this operation.")
     return role
+
+
+class OrganizationListView(APIView):
+    """List only organizations for which the authenticated user has a membership."""
+
+    def get(self, request):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT o.id, o.name, o.slug, o.status, m.role "
+                "FROM public.organizations o "
+                "JOIN public.organization_memberships m ON m.organization_id = o.id "
+                "WHERE m.user_id = %s AND o.status = 'active' "
+                "ORDER BY o.name",
+                [str(request.user.id)],
+            )
+            columns = [column[0] for column in cursor.description]
+            organizations = [dict(zip(columns, row)) for row in cursor.fetchall()]
+        return Response({"items": organizations})
 
 
 class OrganizationResourcesView(APIView):
