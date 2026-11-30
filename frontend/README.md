@@ -24,6 +24,7 @@ Open http://localhost:3000.
 - `/login` Supabase email/password login
 - `/signup` Supabase account registration
 - `/dashboard` authenticated dashboard; fetches organizations and read-only tenant collections through a same-origin Next.js proxy to Django
+- `/dashboard/pilot` read-only platform control center; requires an enabled platform Pilot registry entry verified by Django
 
 ## Vercel
 
