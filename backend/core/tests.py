@@ -280,3 +280,48 @@ class ManageOrganizationMemberCommandTests(SimpleTestCase):
         self.assertEqual(mock_request.call_args_list[3].args[0], "DELETE")
         self.assertEqual(mock_request.call_args_list[3].kwargs.get("prefer"), "return=minimal")
         self.assertEqual(mock_request.call_args_list[4].args[0], "POST")
+
+
+class PlatformPilotOverviewTests(SimpleTestCase):
+    def make_request(self):
+        from rest_framework.test import APIRequestFactory, force_authenticate
+        from .authentication import SupabasePrincipal
+        request = APIRequestFactory().get("/api/v1/platform/pilot/overview/")
+        force_authenticate(
+            request,
+            user=SupabasePrincipal(id="pilot-user", access_token="verified.jwt"),
+        )
+        return request
+
+    @override_settings(SUPABASE_URL="https://example.supabase.co", SUPABASE_SECRET_KEY="server-only")
+    @patch("core.platform_pilot._supabase_get")
+    def test_registered_pilot_receives_aggregated_overview(self, mock_get):
+        mock_get.side_effect = [
+            None,  # require_platform_pilot is patched separately below
+        ]
+        with patch("core.platform_pilot.require_platform_pilot") as gate, patch(
+            "core.platform_pilot._supabase_get",
+            side_effect=[
+                [{"id": "org-1", "name": "ZirconAI", "slug": "zirconai", "status": "active", "created_at": "2026-01-01"}],
+                [{"organization_id": "org-1", "user_id": "u1", "role": "owner"}],
+                [{"id": 1, "organization_id": "org-1", "action": "membership.invited"}],
+            ],
+        ):
+            from .platform_pilot import PlatformPilotOverviewView
+            response = PlatformPilotOverviewView.as_view()(self.make_request())
+
+        gate.assert_called_once_with("pilot-user")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["summary"]["organizations"], 1)
+        self.assertEqual(response.data["organizations"][0]["member_count"], 1)
+        self.assertEqual(len(response.data["recent_audit"]), 1)
+
+    @override_settings(SUPABASE_URL="https://example.supabase.co", SUPABASE_SECRET_KEY="server-only")
+    @patch("core.platform_pilot.require_platform_pilot", side_effect=__import__("rest_framework.exceptions").exceptions.PermissionDenied)
+    def test_non_pilot_is_forbidden_before_global_data_is_read(self, gate):
+        with patch("core.platform_pilot._supabase_get") as query:
+            from .platform_pilot import PlatformPilotOverviewView
+            response = PlatformPilotOverviewView.as_view()(self.make_request())
+
+        self.assertEqual(response.status_code, 403)
+        query.assert_not_called()
