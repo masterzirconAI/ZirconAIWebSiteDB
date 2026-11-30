@@ -4,7 +4,7 @@
 
 A platform Pilot is not an organization member role. Platform operators are registered separately in `public.platform_pilots`; organization roles remain scoped to `organization_memberships`.
 
-The migration `supabase/migrations/20261130201700_zirconai_platform_pilot_registry.sql` creates the registry with RLS enabled, no authenticated/anonymous grants and no client policies. Apply it only after confirming the target Supabase project and reviewing the migration.
+The migration `supabase/migrations/20261130201700_zirconai_platform_pilot_registry.sql` creates the registry with RLS enabled, no authenticated/anonymous grants and no client policies.
 
 A user gains platform overview access only when their verified Supabase Auth user ID has an enabled row in `platform_pilots`. The backend checks this table using its server-only `SUPABASE_SECRET_KEY`. It does not trust JWT user_metadata or app_metadata as an authorization source.
 
@@ -21,15 +21,21 @@ The endpoint is read-only. It does not create organizations, invite users, chang
 
 ## Provisioning a Pilot operator
 
-There is intentionally no self-service or public API to grant the platform Pilot role. Provision the initial platform Pilot only through a reviewed, trusted operator procedure after verifying the person's identity and Supabase Auth user ID. Record the authorization in an audited change-management process. Do not assign Pilot through `organization_memberships` or editable JWT metadata.
+There is intentionally no self-service or public API to grant the platform Pilot role. Provision the role only through a reviewed, trusted operator procedure after verifying the person's identity and Supabase Auth user ID. Do not assign Pilot through `organization_memberships` or editable JWT metadata.
+
+Initial provisioned operator:
+- Email: `yassine.elhif@zirconai.fr`
+- Auth user ID: `e8eb29c1-4d5d-4cfe-83a0-539c61c37b80`
+- Registry state: `enabled = true`
+- Verification: the row was read back by joining `platform_pilots` to `auth.users`.
 
 ## Current limitations
 
-- The migration `20261130201700_zirconai_platform_pilot_registry` has been applied to Supabase project `unygwjayhkutkuciethp`.
-- The registry table exists, RLS is enabled, and `anon`/`authenticated` have no SELECT privilege. The registry currently contains zero Pilot accounts, so no user can access the page until a trusted operator provisions an approved Auth user ID.
+- The migration is applied to Supabase project `unygwjayhkutkuciethp`.
+- The registry has RLS enabled; `anon` and `authenticated` have no SELECT privilege.
 - The API currently exposes read-only overview data. Organization lifecycle actions, member administration, role management and audit search are not exposed through this endpoint.
 - Lists are capped (200 organizations, 5,000 memberships, 50 audit events); this is not yet a paginated enterprise reporting API.
-- The read-only frontend is available at `/dashboard/pilot`; no Pilot test account has been provisioned and no end-to-end live Pilot session has been run.
+- The Pilot account is provisioned, but a full end-to-end browser session and live endpoint test remain to be completed.
 
 ## Frontend integration
 
@@ -43,4 +49,4 @@ The current page is read-only. It does not expose organization creation, suspens
 - Confirmed migration `20261130201700` is recorded.
 - Confirmed RLS is enabled on `public.platform_pilots`.
 - Confirmed neither `anon` nor `authenticated` has SELECT privilege on the registry.
-- Confirmed the registry contains zero rows; no Pilot account has been granted.
+- Confirmed the initial Pilot registry row is enabled and matches the confirmed Auth user ID.
