@@ -1,8 +1,12 @@
-"""OVH Cloud Web WSGI entry point.
+"""OVH Cloud Web application entry point.
 
-Configure the OVH Python runtime to launch this file as server.py.
-The multisite document root must be the repository root (the directory
-containing this file), with the public directory set to ./public.
+Configure the OVH Python runtime with:
+- launch script: server.py
+- public directory: public
+- application environment: production
+
+The OVH runtime provides the Python interpreter. Application dependencies are
+installed into ./venv and added to sys.path before Django is imported.
 """
 import os
 import sys
@@ -10,9 +14,12 @@ from pathlib import Path
 
 APP_ROOT = Path(__file__).resolve().parent
 BACKEND_ROOT = APP_ROOT / "backend"
+VENV_ROOT = APP_ROOT / "venv"
+SITE_PACKAGES = VENV_ROOT / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
 
-if str(BACKEND_ROOT) not in sys.path:
-    sys.path.insert(0, str(BACKEND_ROOT))
+for path in (str(BACKEND_ROOT), str(SITE_PACKAGES)):
+    if path not in sys.path:
+        sys.path.insert(0, path)
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
