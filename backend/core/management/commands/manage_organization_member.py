@@ -181,7 +181,7 @@ class Command(BaseCommand):
             membership_id = current["id"]
             self._request("DELETE", "/rest/v1/organization_memberships?" + urlencode({
                 "id": f"eq.{membership_id}", "organization_id": org_filter,
-            }), "return=minimal")
+            }), prefer="return=minimal")
             self._audit(org_id, actor_id, "membership.revoked", membership_id, {
                 "member_email": member_email, "previous_role": current.get("role"),
             })
