@@ -10,12 +10,12 @@ const modules: Record<string,{title:string;description:string;columns:string[]}>
   applications:{title:"Applications",description:"Portefeuille des applications de l'organisation.",columns:["name","ownership_type","criticality","status","created_at"]},
   incidents:{title:"Incidents",description:"Incidents et suivi de leur résolution.",columns:["title","severity","status","detected_at","resolved_at"]},
   "service-requests":{title:"Demandes de service",description:"Demandes, changements et problèmes déclarés.",columns:["reference","title","request_type","priority","status","created_at"]},
-  tasks:{title:"Tâches",description:"Tâches rattachées aux projets de l'organisation.",columns:["title","status","priority","due_date","created_at"]},
+  tasks:{title:"Tâches",description:"Tâches rattachées aux projets de l'organisation.",columns:["title","status","priority","due_at","created_at"]},
   "crm/contacts":{title:"Contacts CRM",description:"Contacts et entreprises suivis dans le CRM.",columns:["company_name","first_name","last_name","email","lifecycle_status"]},
   "monitoring/events":{title:"Supervision",description:"Événements de supervision remontés par les ressources.",columns:["event_type","severity","title","source","occurred_at"]},
   "maintenance/plans":{title:"Maintenance",description:"Plans de maintenance des applications.",columns:["title","maintenance_type","cadence","status","next_due_at"]}
 };
-const labels:Record<string,string>={name:"Nom",ownership_type:"Type",criticality:"Criticité",status:"Statut",created_at:"Créé le",title:"Titre",severity:"Sévérité",detected_at:"Détecté le",resolved_at:"Résolu le",reference:"Référence",request_type:"Type",priority:"Priorité",due_date:"Échéance",company_name:"Entreprise",first_name:"Prénom",last_name:"Nom",email:"E-mail",lifecycle_status:"Cycle de vie",event_type:"Événement",source:"Source",occurred_at:"Date",maintenance_type:"Maintenance",cadence:"Fréquence",next_due_at:"Prochaine échéance"};
+const labels:Record<string,string>={name:"Nom",ownership_type:"Type",criticality:"Criticité",status:"Statut",created_at:"Créé le",title:"Titre",severity:"Sévérité",detected_at:"Détecté le",resolved_at:"Résolu le",reference:"Référence",request_type:"Type",priority:"Priorité",due_at:"Échéance",company_name:"Entreprise",first_name:"Prénom",last_name:"Nom",email:"E-mail",lifecycle_status:"Cycle de vie",event_type:"Événement",source:"Source",occurred_at:"Date",maintenance_type:"Maintenance",cadence:"Fréquence",next_due_at:"Prochaine échéance"};
 function format(value:unknown){if(value===null||value===undefined||value==="")return "—";if(typeof value==="string"&&/^\d{4}-\d\d-\d\dT/.test(value)){const date=new Date(value);return Number.isNaN(date.getTime())?value:date.toLocaleString("fr-FR");}if(typeof value==="object")return JSON.stringify(value);return String(value);}
 
 export default function ModulePage(){
