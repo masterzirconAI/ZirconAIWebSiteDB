@@ -1,0 +1,38 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - feature/zirconai-platform-foundation
+      - feature/zirconai-frontend-supabase
+      - feature/zirconai-secure-bootstrap
+  pull_request:
+    paths:
+      - "backend/**"
+      - "pyproject.toml"
+      - "manage.py"
+      - ".github/workflows/backend-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Django system check
+        run: python manage.py check
+        env:
+          DJANGO_SECRET_KEY: ci-only-not-for-production
+          DJANGO_DEBUG: "true"
+      - name: Run Django tests
+        run: python manage.py test
+        env:
+          DJANGO_SECRET_KEY: ci-only-not-for-production
+          DJANGO_DEBUG: "true"
