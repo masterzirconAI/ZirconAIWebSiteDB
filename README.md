@@ -26,7 +26,7 @@ pip install -e ".[dev]"
 cp .env.example .env
 ```
 
-Renseigner `DJANGO_SECRET_KEY` et les variables Supabase dans `.env`. Pour le développement local uniquement, définir `DJANGO_DEBUG=true`.
+Renseigner `DJANGO_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY` et les variables Supabase dans `.env`. La clé publishable est destinée au client ; ne jamais y placer une clé secret/service-role. Pour le développement local uniquement, définir `DJANGO_DEBUG=true`.
 
 ```bash
 cd backend
@@ -37,6 +37,7 @@ python manage.py runserver
 
 - Santé : http://127.0.0.1:8000/api/v1/health/
 - Identité authentifiée : http://127.0.0.1:8000/api/v1/me/ (Bearer JWT Supabase requis)
+- Organisations de l'utilisateur : http://127.0.0.1:8000/api/v1/organizations/ (Bearer JWT Supabase requis ; filtrage appliqué par RLS via PostgREST)
 
 ## Base de données
 Les migrations versionnées dans `supabase/migrations/` correspondent au schéma déployé dans le projet Supabase cible. Vérifier les versions distantes avant toute nouvelle application. Ne jamais utiliser un autre projet comme substitut.
