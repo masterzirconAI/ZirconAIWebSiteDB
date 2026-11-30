@@ -1,0 +1,1 @@
+create index if not exists project_decisions_decided_by_idx on public.project_decisions(decided_by);

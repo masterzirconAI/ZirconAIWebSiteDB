@@ -1,0 +1,16 @@
+drop index if exists public.ai_agent_runs_org_fk_idx;
+drop index if exists public.ai_approval_requests_approver_fk_idx;
+drop index if exists public.ai_approval_requests_org_fk_idx;
+drop index if exists public.ai_approval_requests_requester_fk_idx;
+drop index if exists public.approval_requests_approver_fk_idx;
+drop index if exists public.approval_requests_org_fk_idx;
+drop index if exists public.approval_requests_requester_fk_idx;
+drop index if exists public.crm_contacts_org_fk_idx;
+drop index if exists public.crm_opportunities_org_fk_idx;
+drop index if exists public.maintenance_plans_org_fk_idx;
+drop index if exists public.project_decisions_org_fk_idx;
+drop index if exists public.project_deliverables_org_fk_idx;
+drop index if exists public.project_milestones_org_fk_idx;
+drop index if exists public.project_tasks_org_fk_idx;
+drop index if exists public.service_requests_requester_fk_idx;
+drop index if exists public.service_requests_org_fk_idx;
