@@ -53,6 +53,9 @@ DATABASE_URL = env("DATABASE_URL", default="")
 DATABASES = {"default": env.db("DATABASE_URL")} if DATABASE_URL else {
     "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}
 }
+# Supabase transaction-pooler compatibility: do not use server-side cursors.
+if DATABASE_URL:
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
