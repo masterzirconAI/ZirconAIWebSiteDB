@@ -9,6 +9,7 @@ from .tenant_api import OrganizationResourcesView
 
 class FakeUser:
     id = "11111111-1111-4111-8111-111111111111"
+    pk = id
     email = "pilot@example.test"
     is_authenticated = True
 
@@ -24,11 +25,10 @@ class IdentityEndpointTests(SimpleTestCase):
 
 class TenantResourceApiTests(SimpleTestCase):
     @patch("core.tenant_api.require_membership")
-    @patch("core.tenant_api.connection.cursor")
-    def test_projects_are_scoped_to_requested_organization(self, cursor_mock, membership_mock):
-        cursor = cursor_mock.return_value.__enter__.return_value
-        cursor.description = [("id",), ("code",), ("name",)]
-        cursor.fetchall.return_value = [("p-1", "P-001", "Migration")]
+    @patch("core.tenant_api._query_rows")
+    @patch("core.tenant_api.require_membership")
+    def test_projects_are_scoped_to_requested_organization(self, membership_mock, rows_mock):
+        rows_mock.return_value = [{"id": "p-1", "code": "P-001", "name": "Migration"}]
         request = APIRequestFactory().get("/api/v1/organizations/22222222-2222-4222-8222-222222222222/projects/")
         force_authenticate(request, user=FakeUser())
         response = OrganizationResourcesView.as_view()(
@@ -47,11 +47,11 @@ class TenantResourceApiTests(SimpleTestCase):
         )
         self.assertEqual(response.status_code, 400)
 
-    @patch("core.tenant_api.connection.cursor")
-    def test_organization_list_is_filtered_by_authenticated_user(self, cursor_mock):
-        cursor = cursor_mock.return_value.__enter__.return_value
-        cursor.description = [("id",), ("name",), ("slug",), ("status",), ("role",)]
-        cursor.fetchall.return_value = [("org-1", "ZirconAI", "zirconai", "active", "owner")]
+    @patch("core.tenant_api._query_rows")
+    def test_organization_list_is_filtered_by_authenticated_user(self, rows_mock):
+        rows_mock.return_value = [
+            {"id": "org-1", "name": "ZirconAI", "slug": "zirconai", "status": "active", "role": "owner"}
+        ]
         from .tenant_api import OrganizationListView
         request = APIRequestFactory().get("/api/v1/organizations/")
         force_authenticate(request, user=FakeUser())
