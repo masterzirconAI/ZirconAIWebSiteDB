@@ -45,3 +45,30 @@ class MyOrganizationsEndpointTests(SimpleTestCase):
         force_authenticate(request, user=SupabasePrincipal(id="user-1"))
         response = MyOrganizationsView.as_view()(request)
         self.assertEqual(response.status_code, 401)
+
+
+from .tenant_data import ProjectsView
+
+
+class TenantCollectionEndpointTests(SimpleTestCase):
+    def test_rejects_invalid_organization_identifier(self):
+        request = APIRequestFactory().get("/api/v1/projects/?organization_id=not-a-uuid")
+        force_authenticate(request, user=SupabasePrincipal(id="user-1", access_token="jwt"))
+        response = ProjectsView.as_view()(request)
+        self.assertEqual(response.status_code, 400)
+
+    @override_settings(SUPABASE_URL="https://example.supabase.co", SUPABASE_PUBLISHABLE_KEY="sb_publishable_test")
+    @patch("core.tenant_data.urlopen")
+    def test_projects_are_fetched_with_user_jwt_and_organization_filter(self, mock_urlopen):
+        response_obj = MagicMock()
+        response_obj.__enter__.return_value.read.return_value = b'[]'
+        mock_urlopen.return_value = response_obj
+        org_id = "00000000-0000-0000-0000-000000000001"
+        request = APIRequestFactory().get(f"/api/v1/projects/?organization_id={org_id}")
+        force_authenticate(request, user=SupabasePrincipal(id="user-1", access_token="verified.jwt"))
+        response = ProjectsView.as_view()(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["results"], [])
+        sent_request = mock_urlopen.call_args.args[0]
+        self.assertIn(f"organization_id=eq.{org_id}", sent_request.full_url)
+        self.assertEqual(sent_request.get_header("Authorization"), "Bearer verified.jwt")
