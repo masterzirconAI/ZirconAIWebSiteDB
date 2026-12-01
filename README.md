@@ -68,6 +68,7 @@ Toutes les routes API sont sous `/api/v1`. Les routes authentifiées nécessiten
 - `POST /organizations/{organization_id}/projects/`
 - `POST /organizations/{organization_id}/alert-rules/`
 - `PATCH /organizations/{organization_id}/incidents/`
+- `PATCH /organizations/{organization_id}/ai-approval-requests/`
 - `POST /monitoring/ingest/` (secret serveur `X-ZirconAI-Ingestion-Key`)
 
 Collections tenant-scoped : `projects`, `applications`, `incidents`, `service-requests`, `maintenance-plans`, `crm-contacts`, `crm-opportunities`, `monitoring-events`, `tasks`, `milestones`, `deliverables`, `decisions`, `approval-requests`, `ai-agent-runs`, `ai-approval-requests`, `alert-rules`.
