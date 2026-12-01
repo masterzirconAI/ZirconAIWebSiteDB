@@ -118,7 +118,24 @@ Activer également Leaked Password Protection dans les paramètres Auth. Vérifi
 
 Ne crée pas de compte Pilot avec un mot de passe par défaut. Crée d'abord le compte dans Supabase Auth, puis ajoute son adhésion à l'organisation via une procédure administrative contrôlée.
 
-## 9. Mise à jour et retour arrière
+## 9. Provisionner le premier compte Pilot
+
+1. Créer le compte dans Supabase Auth (email/password ou fournisseur activé par l'administrateur).
+2. Confirmer l'adresse e-mail.
+3. Récupérer l'UUID de cet utilisateur depuis le dashboard Supabase Auth.
+4. Exécuter la commande de provisionnement depuis le VPS avec l'UUID et le nom/slug de l'organisation :
+
+```bash
+docker compose exec \
+  -e ZIRCONAI_BOOTSTRAP_USER_ID="UUID_AUTH_CONFIRME" \
+  -e ZIRCONAI_BOOTSTRAP_ORG_NAME="ZirconAI" \
+  -e ZIRCONAI_BOOTSTRAP_ORG_SLUG="zirconai" \
+  backend python manage.py provision_pilot
+```
+
+La commande vérifie que l'utilisateur existe dans `auth.users` et que son e-mail est confirmé. Elle crée l'organisation si nécessaire, attribue le rôle `owner`, active le registre `platform_pilots` et écrit un événement d'audit. Elle ne crée aucun compte Auth et ne définit aucun mot de passe. Ne fournis jamais un mot de passe par défaut.
+
+## 10. Mise à jour et retour arrière
 
 Pour mettre à jour :
 ```bash
@@ -132,7 +149,7 @@ docker compose ps
 
 Avant chaque mise à jour, sauvegarder les données Supabase selon la politique de sauvegarde retenue et noter le commit actuellement déployé. En cas d'échec, revenir au commit Git précédent, reconstruire les images et redémarrer les services. Ne pas supprimer les volumes ou les données persistantes lors d'un rollback.
 
-## 10. Limites actuelles
+## 11. Limites actuelles
 
 - Ce dépôt fournit les fichiers Docker, Compose et Nginx, mais aucun VPS n'a été provisionné ou configuré depuis cette session.
 - Le secret d'ingestion monitoring doit être injecté dans l'environnement backend et communiqué séparément aux connecteurs.
