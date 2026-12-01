@@ -246,3 +246,37 @@ class IncidentLifecycleTests(SimpleTestCase):
         self.assertEqual(response.data["status"], "resolved")
         membership_mock.assert_called_once()
         self.assertEqual(cursor.execute.call_count, 2)
+
+class AIApprovalDecisionTests(SimpleTestCase):
+    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api._atomic")
+    @patch("core.tenant_api.require_membership", return_value="tech_lead")
+    def test_privileged_user_can_record_ai_approval_decision(self, membership_mock, atomic_mock, cursor_mock):
+        cursor = cursor_mock.return_value.__enter__.return_value
+        now = timezone.now()
+        cursor.description = [
+            ("id",), ("agent_run_id",), ("operation",), ("proposed_action",),
+            ("status",), ("decision_reason",), ("decided_at",),
+        ]
+        cursor.fetchone.return_value = (
+            "99999999-9999-4999-8999-999999999999", None, "publish_release",
+            {"release": "v1"}, "approved", "Reviewed by tech lead", now,
+        )
+        request = APIRequestFactory().patch(
+            "/api/v1/organizations/22222222-2222-4222-8222-222222222222/ai-approval-requests/",
+            {
+                "approval_id": "99999999-9999-4999-8999-999999999999",
+                "status": "approved",
+                "decision_reason": "Reviewed by tech lead",
+            },
+            format="json",
+        )
+        force_authenticate(request, user=FakeUser())
+        response = OrganizationResourcesView.as_view()(
+            request, organization_id="22222222-2222-4222-8222-222222222222",
+            resource="ai-approval-requests",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "approved")
+        membership_mock.assert_called_once()
+        self.assertEqual(cursor.execute.call_count, 2)
