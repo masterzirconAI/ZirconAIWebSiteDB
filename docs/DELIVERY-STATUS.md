@@ -37,7 +37,7 @@
 - No VPS, DNS record, TLS certificate or production secret has been configured from this session.
 
 ## CI / verification
-- Backend: 13 Django tests passed; Django system check passed.
+- Backend: 15 Django tests passed; Django system check passed.
 - Cross-version backend CI: system checks and tests passed on Python 3.10, 3.11, 3.12 and 3.13.
 - Frontend CI: TypeScript check and Next.js production build passed.
 - Container CI: Compose configuration validation passed; backend and frontend production images both built successfully.
