@@ -109,17 +109,18 @@ class MonitoringIngestionTests(SimpleTestCase):
 
     @override_settings(MONITORING_INGESTION_TOKEN="expected-secret")
     @patch("core.tenant_api.connection.cursor")
-    @patch("core.tenant_api._query_one", return_value=("resource-id",))
-    def test_ingests_event_and_returns_created_status(self, resource_mock, cursor_mock):
+    @patch("core.tenant_api._query_one", return_value=("resource-id", None, "server"))
+    @patch("core.tenant_api._evaluate_alert_rules", return_value=None)
+    def test_ingests_event_and_returns_created_status(self, alert_mock, resource_mock, cursor_mock):
         cursor = cursor_mock.return_value.__enter__.return_value
         now = timezone.now()
         cursor.description = [
             ("id",), ("organization_id",), ("resource_id",), ("event_type",),
-            ("severity",), ("title",), ("occurred_at",), ("received_at",), ("inserted",),
+            ("severity",), ("title",), ("source",), ("occurred_at",), ("received_at",), ("inserted",),
         ]
         cursor.fetchone.return_value = (
             "event-id", self.payload["organization_id"], self.payload["resource_id"],
-            "heartbeat", "info", "Connector heartbeat", now, now, True,
+            "heartbeat", "info", "Connector heartbeat", "unit-test", now, now, True,
         )
         request = APIRequestFactory().post(
             self.endpoint, self.payload, format="json",
@@ -129,4 +130,4 @@ class MonitoringIngestionTests(SimpleTestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["event_type"], "heartbeat")
         self.assertNotIn("inserted", response.data)
-        self.assertEqual(cursor.execute.call_count, 2)
+        self.assertEqual(cursor.execute.call_count, 2)\n        alert_mock.assert_called_once()
