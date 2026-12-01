@@ -280,3 +280,71 @@ class AIApprovalDecisionTests(SimpleTestCase):
         self.assertEqual(response.data["status"], "approved")
         membership_mock.assert_called_once()
         self.assertEqual(cursor.execute.call_count, 2)
+
+class TaskManagementTests(SimpleTestCase):
+    @patch("core.tenant_api._db_cursor")
+    @patch("core.tenant_api._atomic")
+    @patch("core.tenant_api._query_one", return_value=("project-id",))
+    @patch("core.tenant_api.require_membership", return_value="project_manager")
+    def test_project_manager_can_create_task_for_organization_project(
+        self, membership_mock, project_mock, atomic_mock, cursor_mock
+    ):
+        cursor = cursor_mock.return_value.__enter__.return_value
+        now = timezone.now()
+        cursor.description = [
+            ("id",), ("project_id",), ("milestone_id",), ("title",), ("description",),
+            ("status",), ("priority",), ("assigned_to",), ("due_at",), ("created_at",), ("updated_at",),
+        ]
+        cursor.fetchone.return_value = (
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            None, "Prepare architecture", "Create solution architecture", "todo", "high", None, None, now, now,
+        )
+        request = APIRequestFactory().post(
+            "/api/v1/organizations/22222222-2222-4222-8222-222222222222/tasks/",
+            {
+                "project_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+                "title": "Prepare architecture",
+                "description": "Create solution architecture",
+                "priority": "high",
+            },
+            format="json",
+        )
+        force_authenticate(request, user=FakeUser())
+        response = OrganizationResourcesView.as_view()(
+            request, organization_id="22222222-2222-4222-8222-222222222222", resource="tasks"
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["status"], "todo")
+        membership_mock.assert_called_once()
+        project_mock.assert_called_once()
+        self.assertEqual(cursor.execute.call_count, 2)
+
+    @patch("core.tenant_api._db_cursor")
+    @patch("core.tenant_api._atomic")
+    @patch("core.tenant_api.require_membership", return_value="tech_lead")
+    def test_tech_lead_can_update_task_status(self, membership_mock, atomic_mock, cursor_mock):
+        cursor = cursor_mock.return_value.__enter__.return_value
+        now = timezone.now()
+        cursor.description = [
+            ("id",), ("project_id",), ("milestone_id",), ("title",), ("status",),
+            ("priority",), ("assigned_to",), ("due_at",), ("updated_at",),
+        ]
+        cursor.fetchone.return_value = (
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", None, "Prepare architecture",
+            "in_progress", "high", None, None, now,
+        )
+        request = APIRequestFactory().patch(
+            "/api/v1/organizations/22222222-2222-4222-8222-222222222222/tasks/",
+            {"task_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "status": "in_progress"},
+            format="json",
+        )
+        force_authenticate(request, user=FakeUser())
+        response = OrganizationResourcesView.as_view()(
+            request, organization_id="22222222-2222-4222-8222-222222222222", resource="tasks"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "in_progress")
+        membership_mock.assert_called_once()
+        self.assertEqual(cursor.execute.call_count, 2)
