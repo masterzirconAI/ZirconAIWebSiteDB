@@ -46,7 +46,7 @@
 ## Remaining before production
 - Provision and rotate the monitoring connector secret in backend hosting; per-resource credential management is future hardening.
 - Notification delivery, background workers, event retention and alert escalation schedules.
-- Full CRUD for tasks, milestones, deliverables, decisions, CRM, service requests and maintenance.
+- Remaining lifecycle CRUD: task assignment/due-date edits, milestone/deliverable/decision management, CRM, service requests and maintenance workflows.
 - Victor model provider adapters, model routing, tool permissions, cost controls and actual approved-action execution.
 - Execute `provision_pilot` after creating and confirming the first Supabase Auth user; finish the Pilot Control Center UI and tenant self-service onboarding.
 - Automated tenant-isolation/RLS integration tests, JWT key-rotation tests and browser end-to-end tests.
