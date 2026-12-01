@@ -12,7 +12,7 @@
 ## Backend delivered
 - Supabase asymmetric JWT verification, health and identity endpoints.
 - Organization discovery and tenant-scoped read APIs for projects, applications, incidents, service requests, maintenance, CRM, monitoring, tasks, milestones, deliverables, decisions, approval requests, alert rules and governed AI operations.
-- Project creation and alert-rule creation are role-gated and transactionally audited.
+- Project and task creation, task status/priority updates and alert-rule creation are role-gated and transactionally audited.
 - Monitoring connector ingestion is protected by a server-side shared secret, validates organization/resource ownership, supports idempotent retries and updates resource last-seen.
 - Alert-rule evaluation supports event_type, source, title_contains and severity_at_least. Matching error/critical rules create incidents and audit entries in the same transaction.
 - Incident lifecycle transitions (open, investigating, mitigating, resolved, closed) are role-gated and transactionally audited.
@@ -23,7 +23,7 @@
 - Next.js application aligned with the existing mainline frontend.
 - Supabase sign-in/sign-up and authenticated dashboard.
 - Tenant-aware views for project lifecycle, CRM, monitoring, service, maintenance, alert rules and AI governance data.
-- Role-gated project and alert-rule creation forms.
+- Role-gated project, task and alert-rule creation forms, plus task status controls.
 - Incident status controls for support and privileged roles.
 - Human approve/reject queue for pending Victor AI proposals.
 - Next.js API proxy allow-lists collection reads, project/alert-rule creation, incident status updates and AI approval decisions. It forwards the caller's bearer token and holds no database secret.
