@@ -34,7 +34,7 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://unygwjayhkutkuciethp.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
-        run: docker compose config --quiet
+        run: cp deploy.env.example .env && docker compose config --quiet
 
   backend-image:
     runs-on: ubuntu-latest
