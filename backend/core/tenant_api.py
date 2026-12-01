@@ -161,7 +161,7 @@ def _evaluate_alert_rules(organization_id, event, resource):
         expected_event_type = condition.get("event_type")
         expected_source = condition.get("source")
         title_contains = condition.get("title_contains")
-        minimum_severity = condition.get("severity_at_least", "info")
+        minimum_severity = condition.get("severity_at_least", rule["severity"])
         if minimum_severity not in SEVERITY_RANK:
             continue
         if expected_event_type and event["event_type"] != expected_event_type:
