@@ -11,7 +11,7 @@ async function proxy(
   const { path } = await context.params;
   const endpoint = path.join("/").replace(/\/$/, "");
   const isAllowed = ALLOWED_EXACT.has(endpoint) || TENANT_RESOURCE.test(endpoint);
-  if (!isAllowed || (method === "POST" && !endpoint.endsWith("/projects") && !endpoint.endsWith("/alert-rules")) || (method === "PATCH" && !endpoint.endsWith("/incidents") && !endpoint.endsWith("/ai-approval-requests"))) {
+  if (!isAllowed || (method === "POST" && !endpoint.endsWith("/projects") && !endpoint.endsWith("/alert-rules") && !endpoint.endsWith("/tasks")) || (method === "PATCH" && !endpoint.endsWith("/incidents") && !endpoint.endsWith("/ai-approval-requests") && !endpoint.endsWith("/tasks"))) {
     return NextResponse.json({ detail: "Endpoint not allowed." }, { status: 404 });
   }
 
