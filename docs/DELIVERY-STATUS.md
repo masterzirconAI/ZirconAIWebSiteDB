@@ -17,6 +17,7 @@
 - Alert-rule evaluation supports event_type, source, title_contains and severity_at_least. Matching error/critical rules create incidents and audit entries in the same transaction.
 - Incident lifecycle transitions (open, investigating, mitigating, resolved, closed) are role-gated and transactionally audited.
 - Human approval/rejection of pending Victor AI proposals is restricted to owner, pilot, admin and tech_lead roles; decisions are audited and never execute the proposed action.
+- Secure `provision_pilot` Django management command validates an existing email-confirmed Supabase Auth user and provisions the initial organization owner and Pilot registry without setting a password.
 
 ## Frontend delivered
 - Next.js application aligned with the existing mainline frontend.
@@ -36,10 +37,10 @@
 - No VPS, DNS record, TLS certificate or production secret has been configured from this session.
 
 ## CI / verification
-- Backend: 13 Django tests passed.
+- Backend: 13 Django tests passed; Django system check passed.
 - Cross-version backend CI: system checks and tests passed on Python 3.10, 3.11, 3.12 and 3.13.
 - Frontend CI: TypeScript check and Next.js production build passed.
-- Container CI has been added to validate Compose configuration and build both images; latest container checks are pending.
+- Container CI: Compose configuration validation and backend image build passed; frontend image build is still running.
 - Supabase EXPLAIN confirmed monitoring event upsert uses the intended partial unique index.
 
 ## Remaining before production
@@ -47,7 +48,7 @@
 - Notification delivery, background workers, event retention and alert escalation schedules.
 - Full CRUD for tasks, milestones, deliverables, decisions, CRM, service requests and maintenance.
 - Victor model provider adapters, model routing, tool permissions, cost controls and actual approved-action execution.
-- Complete Pilot Control Center, tenant onboarding and secure Pilot provisioning.
+- Execute `provision_pilot` after creating and confirming the first Supabase Auth user; finish the Pilot Control Center UI and tenant self-service onboarding.
 - Automated tenant-isolation/RLS integration tests, JWT key-rotation tests and browser end-to-end tests.
 - Enable leaked-password protection in Supabase Auth.
 - Configure OVH VPS, DNS/TLS, backups, logs, metrics, monitoring and rollback.
