@@ -30,6 +30,31 @@ List endpoints accept `limit` (1–100, default 50) and `offset` (default 0). Re
 
 The AI execution and approval collections are restricted to organization roles `owner`, `pilot`, `admin` and `tech_lead`. Other members receive HTTP 403. These endpoints are read-only; they do not execute or approve proposed actions.
 
+## Monitoring connector ingestion
+- `POST /monitoring/ingest/`
+- Header: `X-ZirconAI-Ingestion-Key: <MONITORING_INGESTION_TOKEN>`
+- Required JSON: `organization_id`, `resource_id`, `event_type`, `title`
+- Optional JSON: `severity` (info, warning, error, critical), `source`, `details`, `occurred_at` (ISO-8601), `deduplication_key`.
+- The resource must exist, be enabled and belong to the supplied organization.
+- A per-environment shared connector secret is compared in constant time and must remain server-side. Do not send it to browsers or commit it to Git.
+- A unique partial index on (organization_id, deduplication_key) makes connector retries idempotent when a key is supplied. The resource last-seen timestamp is updated in the same transaction.
+- Returns 201 for a newly inserted event and 200 when a duplicate event is received.
+
+Example payload:
+
+```json
+{
+  "organization_id": "22222222-2222-4222-8222-222222222222",
+  "resource_id": "33333333-3333-4333-8333-333333333333",
+  "event_type": "heartbeat",
+  "severity": "info",
+  "title": "Connector heartbeat",
+  "source": "sap-link-monitor",
+  "details": { "status": "ok" },
+  "deduplication_key": "heartbeat-2026-12-01T08:00:00Z"
+}
+```
+
 ## Project creation
 - `POST /organizations/{organization_id}/projects/`
 - Required JSON: `{"code":"PRJ-001","name":"Project name"}`
