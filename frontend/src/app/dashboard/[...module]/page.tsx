@@ -31,7 +31,7 @@ export default function ModulePage(){
  const params=useParams<{module:string[]}>();const key=(params.module??[]).join("/");
  const config=modules[key];const router=useRouter();
  const [email,setEmail]=useState("");const [orgId,setOrgId]=useState("");const [orgRole,setOrgRole]=useState("");const [rows,setRows]=useState<Record<string,unknown>[]>([]);
- const [createOpen,setCreateOpen]=useState(false);const [createBusy,setCreateBusy]=useState(false);
+ const [createOpen,setCreateOpen]=useState(false);const [createBusy,setCreateBusy]=useState(false);const [updatingIncidentId,setUpdatingIncidentId]=useState("");
  const [ruleName,setRuleName]=useState("");const [ruleResourceType,setRuleResourceType]=useState("server");
  const [ruleSeverity,setRuleSeverity]=useState("critical");const [ruleEventType,setRuleEventType]=useState("");
  const [ruleSource,setRuleSource]=useState("");const [ruleTitleContains,setRuleTitleContains]=useState("");const [ruleMinSeverity,setRuleMinSeverity]=useState("critical");
@@ -50,6 +50,16 @@ export default function ModulePage(){
   }catch(e){if(active)setError(e instanceof Error?e.message:"Erreur inattendue.");}finally{if(active)setBusy(false);}})();return()=>{active=false;};},[key,router]);
  const columns=config?.columns??[];const count=useMemo(()=>rows.length, [rows]);
  const canManageRules=key==="alert-rules"&&["owner","pilot","admin","tech_lead"].includes(orgRole);
+ const canUpdateIncidents=key==="incidents"&&["owner","pilot","admin","tech_lead","support"].includes(orgRole);
+ async function updateIncidentStatus(incidentId:string,status:string){
+  setUpdatingIncidentId(incidentId);setError("");
+  try{const {data:{session}}=await createClient().auth.getSession();if(!session){router.replace("/login");return;}
+   const response=await fetch("/api/backend/api/v1/organizations/"+encodeURIComponent(orgId)+"/incidents/",{method:"PATCH",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({incident_id:incidentId,status})});
+   const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.detail||payload.status||"Mise à jour impossible ("+response.status+").");
+   setRows(current=>current.map(row=>String(row.id)===incidentId?{...row,...payload}:row));
+  }catch(e){setError(e instanceof Error?e.message:"Mise à jour de l’incident impossible.");}
+  finally{setUpdatingIncidentId("");}
+ }
  async function submitAlertRule(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!orgId)return;setCreateBusy(true);setError("");
   const condition:Record<string,string>={};
@@ -90,7 +100,7 @@ export default function ModulePage(){
   </div>
   <button className="btn btn-primary" disabled={createBusy} style={{marginTop:14}}>{createBusy?"Enregistrement…":"Enregistrer la règle"}</button>
  </form>}
- {busy?<div className="loading">Chargement…</div>:!orgId?<div className="empty">Aucune organisation n'est associée à ce compte.</div>:rows.length===0?<div className="empty">Aucun enregistrement disponible.</div>:<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:650}}><thead><tr style={{textAlign:"left",color:"var(--muted)",borderBottom:"1px solid var(--line)"}}>{columns.map(column=><th key={column} style={{padding:12}}>{labels[column]??column}</th>)}</tr></thead><tbody>{rows.map((row,index)=><tr key={String(row.id??index)} style={{borderBottom:"1px solid rgba(145,162,186,.1)"}}>{columns.map(column=><td key={column} style={{padding:12,maxWidth:300,overflowWrap:"anywhere"}}>{format(row[column])}</td>)}</tr>)}</tbody></table></div>}
+ {busy?<div className="loading">Chargement…</div>:!orgId?<div className="empty">Aucune organisation n'est associée à ce compte.</div>:rows.length===0?<div className="empty">Aucun enregistrement disponible.</div>:<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:650}}><thead><tr style={{textAlign:"left",color:"var(--muted)",borderBottom:"1px solid var(--line)"}}>{columns.map(column=><th key={column} style={{padding:12}}>{labels[column]??column}</th>)}{canUpdateIncidents&&<th style={{padding:12}}>Action</th>}</tr></thead><tbody>{rows.map((row,index)=><tr key={String(row.id??index)} style={{borderBottom:"1px solid rgba(145,162,186,.1)"}}>{columns.map(column=><td key={column} style={{padding:12,maxWidth:300,overflowWrap:"anywhere"}}>{format(row[column])}</td>)}{canUpdateIncidents&&<td style={{padding:12}}><select aria-label="Mettre à jour le statut de l’incident" value={String(row.status??"open")} disabled={updatingIncidentId===String(row.id)} onChange={event=>void updateIncidentStatus(String(row.id),event.target.value)} style={{padding:8,borderRadius:8,border:"1px solid var(--line)",background:"#0b1422",color:"var(--text)"}}>{["open","investigating","mitigating","resolved","closed"].map(value=><option key={value} value={value}>{value}</option>)}</select></td>}</tr>)}</tbody></table></div>}
  <p className="muted" style={{marginTop:15}}>Maximum 100 enregistrements renvoyés par l'API. Consultation uniquement : aucune modification n'est autorisée par les politiques RLS actuelles.</p></section>
  </main></div>;
 }
