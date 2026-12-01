@@ -108,10 +108,11 @@ class MonitoringIngestionTests(SimpleTestCase):
         resource_mock.assert_called_once()
 
     @override_settings(MONITORING_INGESTION_TOKEN="expected-secret")
+    @patch("core.tenant_api._atomic")
     @patch("core.tenant_api.connection.cursor")
     @patch("core.tenant_api._query_one", return_value=("resource-id", None, "server"))
     @patch("core.tenant_api._evaluate_alert_rules", return_value=None)
-    def test_ingests_event_and_returns_created_status(self, alert_mock, resource_mock, cursor_mock):
+    def test_ingests_event_and_returns_created_status(self, alert_mock, resource_mock, cursor_mock, atomic_mock):
         cursor = cursor_mock.return_value.__enter__.return_value
         now = timezone.now()
         cursor.description = [
@@ -184,7 +185,7 @@ class AlertEvaluationTests(SimpleTestCase):
         cursor_mock.assert_not_called()
 
     @patch("core.tenant_api.connection.cursor")
-    @patch("core.tenant_api.transaction.atomic")
+    @patch("core.tenant_api._atomic")
     @patch("core.tenant_api.require_membership", return_value="admin")
     def test_admin_can_create_alert_rule(self, membership_mock, atomic_mock, cursor_mock):
         cursor = cursor_mock.return_value.__enter__.return_value
