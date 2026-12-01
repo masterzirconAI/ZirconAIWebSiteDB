@@ -88,6 +88,7 @@ Les migrations versionnées sont dans `supabase/migrations/`. Vérifier l'histor
 - Exiger une approbation humaine avant toute action privilégiée de Victor AI.
 
 ## Documentation
+- `docs/deployment/OVH-VPS-DOCKER.md`
 - `docs/API.md`
 - `docs/DELIVERY-STATUS.md`
 - Documentation architecture, base de données, sécurité et déploiement sous `docs/`.
