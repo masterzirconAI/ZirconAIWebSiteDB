@@ -31,7 +31,19 @@ List endpoints accept `limit` (1–100, default 50) and `offset` (default 0). Re
 
 The AI execution and approval collections are restricted to organization roles `owner`, `pilot`, `admin` and `tech_lead`. Other members receive HTTP 403. These endpoints are read-only; they do not execute or approve proposed actions.
 
-## Human approval for Victor AI\n- `PATCH /organizations/{organization_id}/ai-approval-requests/` with `approval_id`, `status` (`approved` or `rejected`) and optional `decision_reason`.\n- Allowed roles: `owner`, `pilot`, `admin`, `tech_lead`.\n- Only pending requests can be decided; the decision and audit entry are transactional.\n- This endpoint records a human decision only; it does not execute the proposed action.\n\n## Incident lifecycle
+## Project tasks
+- `POST /organizations/{organization_id}/tasks/` creates a task for a project in the same organization. Required: `project_id`, `title`; optional: `description`, `milestone_id`, `assigned_to`, `due_at`, `status`, `priority`.
+- `PATCH /organizations/{organization_id}/tasks/` updates `status` and/or `priority` for a task in the organization. Required: `task_id` and at least one of `status` or `priority`.
+- Allowed roles: `owner`, `pilot`, `admin`, `project_manager`, `tech_lead`. Assignees must be members of the organization and milestones must belong to the selected project.
+- Statuses: `todo`, `in_progress`, `blocked`, `done`, `cancelled`. Priorities: `low`, `medium`, `high`, `urgent`. Changes are audited.
+
+## Human approval for Victor AI
+- `PATCH /organizations/{organization_id}/ai-approval-requests/` with `approval_id`, `status` (`approved` or `rejected`) and optional `decision_reason`.
+- Allowed roles: `owner`, `pilot`, `admin`, `tech_lead`.
+- Only pending requests can be decided; the decision and audit entry are transactional.
+- This endpoint records a human decision only; it does not execute the proposed action.
+
+## Incident lifecycle
 - `PATCH /organizations/{organization_id}/incidents/`
 - `PATCH /organizations/{organization_id}/ai-approval-requests/`
 - JSON: `{"incident_id":"<uuid>","status":"investigating"}`.
