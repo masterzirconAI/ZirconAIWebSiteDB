@@ -135,6 +135,69 @@ class OrganizationResourcesView(APIView):
         return Response(project, status=201)
 
 
+
+SEVERITY_RANK = {"info": 0, "warning": 1, "error": 2, "critical": 3}
+INCIDENT_SEVERITY = {"info": "low", "warning": "medium", "error": "high", "critical": "critical"}
+
+
+def _evaluate_alert_rules(organization_id, event, resource):
+    rules = _query_rows(
+        "SELECT id, name, resource_type, severity, condition "
+        "FROM public.alert_rules WHERE organization_id = %s AND enabled = TRUE",
+        [str(organization_id)],
+    )
+    matching = []
+    for rule in rules:
+        if rule["resource_type"] and rule["resource_type"] != resource["resource_type"]:
+            continue
+        condition = rule["condition"] or {}
+        if isinstance(condition, str):
+            try:
+                condition = json.loads(condition)
+            except ValueError:
+                continue
+        if not isinstance(condition, dict):
+            continue
+        expected_event_type = condition.get("event_type")
+        expected_source = condition.get("source")
+        title_contains = condition.get("title_contains")
+        minimum_severity = condition.get("severity_at_least", "info")
+        if minimum_severity not in SEVERITY_RANK:
+            continue
+        if expected_event_type and event["event_type"] != expected_event_type:
+            continue
+        if expected_source and event["source"] != expected_source:
+            continue
+        if title_contains and str(title_contains).casefold() not in event["title"].casefold():
+            continue
+        if SEVERITY_RANK[event["severity"]] < SEVERITY_RANK[minimum_severity]:
+            continue
+        matching.append(rule)
+
+    incident_rules = [rule for rule in matching if rule["severity"] in {"error", "critical"}]
+    if not incident_rules:
+        return None
+    selected = max(incident_rules, key=lambda rule: SEVERITY_RANK[rule["severity"]])
+    incident_title = f'[{selected["name"]}] {event["title"]}'[:240]
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO public.incidents "
+            "(organization_id, application_id, monitoring_event_id, title, severity, status, detected_at) "
+            "VALUES (%s, %s, %s, %s, %s, 'open', %s) RETURNING id",
+            [str(organization_id), resource["application_id"], str(event["id"]),
+             incident_title, INCIDENT_SEVERITY[selected["severity"]], event["occurred_at"]],
+        )
+        incident_id = cursor.fetchone()[0]
+        cursor.execute(
+            "INSERT INTO public.audit_logs "
+            "(organization_id, action, entity_type, entity_id, metadata) "
+            "VALUES (%s, %s, %s, %s, %s::jsonb)",
+            [str(organization_id), "incident.auto_created", "incident", str(incident_id),
+             json.dumps({"monitoring_event_id": str(event["id"]), "alert_rule_id": str(selected["id"])})],
+        )
+    return str(incident_id)
+
+
 class MonitoringEventIngestionView(APIView):
     """Authenticated connector endpoint for idempotent monitoring event ingestion."""
 
@@ -185,7 +248,7 @@ class MonitoringEventIngestionView(APIView):
             raise ValidationError({"details": "details must be valid JSON data."}) from exc
 
         resource = _query_one(
-            "SELECT id FROM public.monitoring_resources "
+            "SELECT id, application_id, resource_type FROM public.monitoring_resources "
             "WHERE id = %s AND organization_id = %s AND enabled = TRUE",
             [resource_id, organization_id],
         )
@@ -213,5 +276,11 @@ class MonitoringEventIngestionView(APIView):
                     "WHERE id = %s AND organization_id = %s",
                     [occurred_at, occurred_at, resource_id, organization_id],
                 )
-        inserted = bool(event.pop("inserted"))
+            inserted = bool(event.pop("inserted"))
+            incident_id = _evaluate_alert_rules(
+                organization_id,
+                event,
+                {"application_id": resource[1], "resource_type": resource[2]},
+            ) if inserted else None
+        event["incident_id"] = incident_id
         return Response(event, status=201 if inserted else 200)
