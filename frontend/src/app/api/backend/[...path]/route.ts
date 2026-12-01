@@ -1,17 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const ALLOWED = new Set([
-  "api/v1/organizations",
-  "api/v1/projects",
-  "api/v1/applications",
-  "api/v1/incidents",
-  "api/v1/service-requests",
-  "api/v1/tasks",
-  "api/v1/crm/contacts",
-  "api/v1/monitoring/events",
-  "api/v1/maintenance/plans",
-  "api/v1/platform/pilot/overview"
-]);
+const ALLOWED_EXACT = new Set(["api/v1/organizations"]);
+const TENANT_RESOURCE = /^api\/v1\/organizations\/[0-9a-f-]{36}\/(projects|applications|incidents|service-requests|maintenance-plans|crm-contacts|crm-opportunities|monitoring-events)$/i;
 
 export async function GET(
   request: NextRequest,
@@ -19,7 +9,7 @@ export async function GET(
 ) {
   const { path } = await context.params;
   const endpoint = path.join("/").replace(/\/$/, "");
-  if (!ALLOWED.has(endpoint)) {
+  if (!ALLOWED_EXACT.has(endpoint) && !TENANT_RESOURCE.test(endpoint)) {
     return NextResponse.json({ detail: "Endpoint not allowed." }, { status: 404 });
   }
 
