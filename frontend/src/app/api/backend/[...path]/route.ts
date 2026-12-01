@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const ALLOWED_EXACT = new Set(["api/v1/organizations"]);
-const TENANT_RESOURCE = /^api\/v1\/organizations\/[0-9a-f-]{36}\/(projects|applications|incidents|service-requests|maintenance-plans|crm-contacts|crm-opportunities|monitoring-events|tasks|milestones|deliverables|decisions|approval-requests|ai-agent-runs|ai-approval-requests)$/i;
+const TENANT_RESOURCE = /^api\/v1\/organizations\/[0-9a-f-]{36}\/(projects|applications|incidents|service-requests|maintenance-plans|crm-contacts|crm-opportunities|monitoring-events|tasks|milestones|deliverables|decisions|approval-requests|ai-agent-runs|ai-approval-requests|alert-rules)$/i;
 
 async function proxy(
   request: NextRequest,
@@ -11,7 +11,7 @@ async function proxy(
   const { path } = await context.params;
   const endpoint = path.join("/").replace(/\/$/, "");
   const isAllowed = ALLOWED_EXACT.has(endpoint) || TENANT_RESOURCE.test(endpoint);
-  if (!isAllowed || (method === "POST" && !endpoint.endsWith("/projects"))) {
+  if (!isAllowed || (method === "POST" && !endpoint.endsWith("/projects") && !endpoint.endsWith("/alert-rules"))) {
     return NextResponse.json({ detail: "Endpoint not allowed." }, { status: 404 });
   }
 
