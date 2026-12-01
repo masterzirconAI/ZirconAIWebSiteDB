@@ -98,6 +98,44 @@ class OrganizationResourcesView(APIView):
         )
         return Response({"items": rows, "limit": limit, "offset": offset})
 
+    def patch(self, request, organization_id, resource):
+        if resource != "incidents":
+            raise ValidationError({"resource": "Updates are not enabled for this resource."})
+        role = require_membership(organization_id, request.user.id, write=True)
+        if role not in {"owner", "pilot", "admin", "tech_lead", "support"}:
+            raise PermissionDenied("Your organization role cannot update incidents.")
+        try:
+            incident_id = str(UUID(str(request.data.get("incident_id", ""))))
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValidationError({"incident_id": "A valid incident UUID is required."}) from exc
+        status = str(request.data.get("status", "")).strip().lower()
+        allowed_statuses = {"open", "investigating", "mitigating", "resolved", "closed"}
+        if status not in allowed_statuses:
+            raise ValidationError({"status": "Allowed values: open, investigating, mitigating, resolved, closed."})
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE public.incidents SET status = %s, "
+                    "resolved_at = CASE WHEN %s IN ('resolved', 'closed') THEN COALESCE(resolved_at, now()) ELSE NULL END, "
+                    "updated_at = now() "
+                    "WHERE id = %s AND organization_id = %s "
+                    "RETURNING id, application_id, monitoring_event_id, title, severity, status, detected_at, resolved_at, updated_at",
+                    [status, status, incident_id, str(organization_id)],
+                )
+                row = cursor.fetchone()
+                if not row:
+                    return Response({"detail": "Incident not found."}, status=404)
+                columns = [column[0] for column in cursor.description]
+                incident = dict(zip(columns, row))
+                cursor.execute(
+                    "INSERT INTO public.audit_logs "
+                    "(organization_id, actor_user_id, action, entity_type, entity_id, metadata) "
+                    "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
+                    [str(organization_id), str(request.user.id), "incident.status_changed", "incident",
+                     str(incident_id), json.dumps({"status": status})],
+                )
+        return Response(incident)
+
     def post(self, request, organization_id, resource):
         if resource == "alert-rules":
             role = require_membership(organization_id, request.user.id, write=True)
