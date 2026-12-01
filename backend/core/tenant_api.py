@@ -101,7 +101,7 @@ class OrganizationResourcesView(APIView):
     def patch(self, request, organization_id, resource):
         if resource != "incidents":
             raise ValidationError({"resource": "Updates are not enabled for this resource."})
-        role = require_membership(organization_id, request.user.id, write=True)
+        role = require_membership(organization_id, request.user.id)
         if role not in {"owner", "pilot", "admin", "tech_lead", "support"}:
             raise PermissionDenied("Your organization role cannot update incidents.")
         try:
