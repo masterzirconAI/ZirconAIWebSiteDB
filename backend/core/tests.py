@@ -71,3 +71,65 @@ class TenantResourceApiTests(SimpleTestCase):
         )
         self.assertEqual(response.status_code, 403)
         rows_mock.assert_not_called()
+
+from django.test import override_settings
+from django.utils import timezone
+from .tenant_api import MonitoringEventIngestionView
+
+
+class MonitoringIngestionTests(SimpleTestCase):
+    endpoint = "/api/v1/monitoring/ingest/"
+    payload = {
+        "organization_id": "22222222-2222-4222-8222-222222222222",
+        "resource_id": "33333333-3333-4333-8333-333333333333",
+        "event_type": "heartbeat",
+        "severity": "info",
+        "title": "Connector heartbeat",
+        "source": "unit-test",
+        "details": {"status": "ok"},
+        "deduplication_key": "heartbeat-001",
+    }
+
+    @override_settings(MONITORING_INGESTION_TOKEN="expected-secret")
+    def test_rejects_invalid_ingestion_secret(self):
+        request = APIRequestFactory().post(
+            self.endpoint, self.payload, format="json",
+            HTTP_X_ZIRCONAI_INGESTION_KEY="wrong-secret",
+        )
+        response = MonitoringEventIngestionView.as_view()(request)
+        self.assertEqual(response.status_code, 401)
+
+    @override_settings(MONITORING_INGESTION_TOKEN="expected-secret")
+    @patch("core.tenant_api._query_one", return_value=None)
+    def test_rejects_unknown_or_disabled_monitoring_resource(self, resource_mock):
+        request = APIRequestFactory().post(
+            self.endpoint, self.payload, format="json",
+            HTTP_X_ZIRCONAI_INGESTION_KEY="expected-secret",
+        )
+        response = MonitoringEventIngestionView.as_view()(request)
+        self.assertEqual(response.status_code, 400)
+        resource_mock.assert_called_once()
+
+    @override_settings(MONITORING_INGESTION_TOKEN="expected-secret")
+    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api._query_one", return_value=("resource-id",))
+    def test_ingests_event_and_returns_created_status(self, resource_mock, cursor_mock):
+        cursor = cursor_mock.return_value.__enter__.return_value
+        now = timezone.now()
+        cursor.description = [
+            ("id",), ("organization_id",), ("resource_id",), ("event_type",),
+            ("severity",), ("title",), ("occurred_at",), ("received_at",), ("inserted",),
+        ]
+        cursor.fetchone.return_value = (
+            "event-id", self.payload["organization_id"], self.payload["resource_id"],
+            "heartbeat", "info", "Connector heartbeat", now, now, True,
+        )
+        request = APIRequestFactory().post(
+            self.endpoint, self.payload, format="json",
+            HTTP_X_ZIRCONAI_INGESTION_KEY="expected-secret",
+        )
+        response = MonitoringEventIngestionView.as_view()(request)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["event_type"], "heartbeat")
+        self.assertNotIn("inserted", response.data)
+        self.assertEqual(cursor.execute.call_count, 2)
