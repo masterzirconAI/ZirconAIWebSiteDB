@@ -1,4 +1,4 @@
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -103,22 +103,25 @@ class OrganizationResourcesView(APIView):
         }
         if lifecycle_stage not in allowed_stages:
             raise ValidationError({"lifecycle_stage": "Unsupported lifecycle stage."})
-        with transaction.atomic():
-            with connection.cursor() as cursor:
-                cursor.execute(
+        try:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
                     "INSERT INTO public.projects "
                     "(organization_id, code, name, description, lifecycle_stage, created_by) "
                     "VALUES (%s, %s, %s, %s, %s, %s) "
                     "RETURNING id, code, name, description, lifecycle_stage, status, created_at",
                     [str(organization_id), code, name, description, lifecycle_stage, str(request.user.id)],
-                )
-                columns = [column[0] for column in cursor.description]
-                project = dict(zip(columns, cursor.fetchone()))
-                cursor.execute(
-                    "INSERT INTO public.audit_logs "
-                    "(organization_id, actor_user_id, action, entity_type, entity_id, metadata) "
-                    "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
-                    [str(organization_id), str(request.user.id), "project.created", "project",
-                     str(project["id"]), '{"source":"api"}'],
-                )
+                    )
+                    columns = [column[0] for column in cursor.description]
+                    project = dict(zip(columns, cursor.fetchone()))
+                    cursor.execute(
+                        "INSERT INTO public.audit_logs "
+                        "(organization_id, actor_user_id, action, entity_type, entity_id, metadata) "
+                        "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
+                        [str(organization_id), str(request.user.id), "project.created", "project",
+                         str(project["id"]), '{"source":"api"}'],
+                    )
+        except IntegrityError as exc:
+            raise ValidationError({"code": "A project with this code may already exist in this organization."}) from exc
         return Response(project, status=201)
