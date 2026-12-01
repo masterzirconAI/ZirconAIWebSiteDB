@@ -31,7 +31,7 @@ export default function ModulePage(){
  const params=useParams<{module:string[]}>();const key=(params.module??[]).join("/");
  const config=modules[key];const router=useRouter();
  const [email,setEmail]=useState("");const [orgId,setOrgId]=useState("");const [orgRole,setOrgRole]=useState("");const [rows,setRows]=useState<Record<string,unknown>[]>([]);
- const [createOpen,setCreateOpen]=useState(false);const [createBusy,setCreateBusy]=useState(false);const [updatingIncidentId,setUpdatingIncidentId]=useState("");
+ const [createOpen,setCreateOpen]=useState(false);const [createBusy,setCreateBusy]=useState(false);const [updatingIncidentId,setUpdatingIncidentId]=useState("");const [updatingApprovalId,setUpdatingApprovalId]=useState("");const [decisionReason,setDecisionReason]=useState("");
  const [ruleName,setRuleName]=useState("");const [ruleResourceType,setRuleResourceType]=useState("server");
  const [ruleSeverity,setRuleSeverity]=useState("critical");const [ruleEventType,setRuleEventType]=useState("");
  const [ruleSource,setRuleSource]=useState("");const [ruleTitleContains,setRuleTitleContains]=useState("");const [ruleMinSeverity,setRuleMinSeverity]=useState("critical");
@@ -51,6 +51,16 @@ export default function ModulePage(){
  const columns=config?.columns??[];const count=useMemo(()=>rows.length, [rows]);
  const canManageRules=key==="alert-rules"&&["owner","pilot","admin","tech_lead"].includes(orgRole);
  const canUpdateIncidents=key==="incidents"&&["owner","pilot","admin","tech_lead","support"].includes(orgRole);
+ const canDecideAI=key==="ai-approval-requests"&&["owner","pilot","admin","tech_lead"].includes(orgRole);
+ async function decideAIApproval(approvalId:string,status:"approved"|"rejected"){
+  setUpdatingApprovalId(approvalId);setError("");
+  try{const {data:{session}}=await createClient().auth.getSession();if(!session){router.replace("/login");return;}
+   const response=await fetch("/api/backend/api/v1/organizations/"+encodeURIComponent(orgId)+"/ai-approval-requests/",{method:"PATCH",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({approval_id:approvalId,status,decision_reason:decisionReason})});
+   const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.detail||payload.status||"Décision impossible ("+response.status+").");
+   setRows(current=>current.map(row=>String(row.id)===approvalId?{...row,...payload}:row));
+  }catch(e){setError(e instanceof Error?e.message:"Décision impossible.");}
+  finally{setUpdatingApprovalId("");}
+ }
  async function updateIncidentStatus(incidentId:string,status:string){
   setUpdatingIncidentId(incidentId);setError("");
   try{const {data:{session}}=await createClient().auth.getSession();if(!session){router.replace("/login");return;}
@@ -100,7 +110,8 @@ export default function ModulePage(){
   </div>
   <button className="btn btn-primary" disabled={createBusy} style={{marginTop:14}}>{createBusy?"Enregistrement…":"Enregistrer la règle"}</button>
  </form>}
- {busy?<div className="loading">Chargement…</div>:!orgId?<div className="empty">Aucune organisation n'est associée à ce compte.</div>:rows.length===0?<div className="empty">Aucun enregistrement disponible.</div>:<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:650}}><thead><tr style={{textAlign:"left",color:"var(--muted)",borderBottom:"1px solid var(--line)"}}>{columns.map(column=><th key={column} style={{padding:12}}>{labels[column]??column}</th>)}{canUpdateIncidents&&<th style={{padding:12}}>Action</th>}</tr></thead><tbody>{rows.map((row,index)=><tr key={String(row.id??index)} style={{borderBottom:"1px solid rgba(145,162,186,.1)"}}>{columns.map(column=><td key={column} style={{padding:12,maxWidth:300,overflowWrap:"anywhere"}}>{format(row[column])}</td>)}{canUpdateIncidents&&<td style={{padding:12}}><select aria-label="Mettre à jour le statut de l’incident" value={String(row.status??"open")} disabled={updatingIncidentId===String(row.id)} onChange={event=>void updateIncidentStatus(String(row.id),event.target.value)} style={{padding:8,borderRadius:8,border:"1px solid var(--line)",background:"#0b1422",color:"var(--text)"}}>{["open","investigating","mitigating","resolved","closed"].map(value=><option key={value} value={value}>{value}</option>)}</select></td>}</tr>)}</tbody></table></div>}
+ {canDecideAI&&<label className="muted" style={{display:"block",margin:"0 0 14px"}}>Motif de décision (facultatif)<input value={decisionReason} onChange={event=>setDecisionReason(event.target.value)} maxLength={2000} placeholder="Contexte ou justification de la décision" style={{display:"block",width:"100%",maxWidth:620,marginTop:6,padding:10,borderRadius:8,border:"1px solid var(--line)",background:"#0b1422",color:"var(--text)"}}/></label>}
+ {busy?<div className="loading">Chargement…</div>:!orgId?<div className="empty">Aucune organisation n'est associée à ce compte.</div>:rows.length===0?<div className="empty">Aucun enregistrement disponible.</div>:<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:650}}><thead><tr style={{textAlign:"left",color:"var(--muted)",borderBottom:"1px solid var(--line)"}}>{columns.map(column=><th key={column} style={{padding:12}}>{labels[column]??column}</th>)}{(canUpdateIncidents||canDecideAI)&&<th style={{padding:12}}>Action</th>}</tr></thead><tbody>{rows.map((row,index)=><tr key={String(row.id??index)} style={{borderBottom:"1px solid rgba(145,162,186,.1)"}}>{columns.map(column=><td key={column} style={{padding:12,maxWidth:300,overflowWrap:"anywhere"}}>{format(row[column])}</td>)}{canUpdateIncidents&&<td style={{padding:12}}><select aria-label="Mettre à jour le statut de l’incident" value={String(row.status??"open")} disabled={updatingIncidentId===String(row.id)} onChange={event=>void updateIncidentStatus(String(row.id),event.target.value)} style={{padding:8,borderRadius:8,border:"1px solid var(--line)",background:"#0b1422",color:"var(--text)"}}>{["open","investigating","mitigating","resolved","closed"].map(value=><option key={value} value={value}>{value}</option>)}</select></td>}{canDecideAI&&<td style={{padding:12,display:"flex",gap:6}}><button className="btn btn-primary" disabled={updatingApprovalId===String(row.id)||row.status!=="pending"} onClick={()=>void decideAIApproval(String(row.id),"approved")}>Approuver</button><button className="btn btn-ghost" disabled={updatingApprovalId===String(row.id)||row.status!=="pending"} onClick={()=>void decideAIApproval(String(row.id),"rejected")}>Rejeter</button></td>}</tr>)}</tbody></table></div>}
  <p className="muted" style={{marginTop:15}}>Maximum 100 enregistrements renvoyés par l'API. Consultation uniquement : aucune modification n'est autorisée par les politiques RLS actuelles.</p></section>
  </main></div>;
 }
