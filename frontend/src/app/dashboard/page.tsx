@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, AlertTriangle, AppWindow, ArrowUpRight, BriefcaseBusiness, CheckSquare, ClipboardList, LayoutDashboard, LogOut, MessageSquare, Settings, ShieldCheck, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, AppWindow, ArrowUpRight, BriefcaseBusiness, ClipboardList, LayoutDashboard, LogOut, MessageSquare, Settings, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Organization={id:string;name:string;slug:string;status:string;role:string};
@@ -12,8 +12,8 @@ const modules=[{name:"Projets",path:"projects",icon:BriefcaseBusiness},{name:"Ap
 
 export default function DashboardPage(){
  const router=useRouter(); const [email,setEmail]=useState(""); const [orgs,setOrgs]=useState<Organization[]>([]);
- const [selected,setSelected]=useState(""); const [counts,setCounts]=useState<Record<string,number>>({});
- const [busy,setBusy]=useState(true); const [error,setError]=useState(""); const [isPilot,setIsPilot]=useState(false);
+ const [counts,setCounts]=useState<Record<string,number>>({});
+ const [busy,setBusy]=useState(true); const [error,setError]=useState("");
  useEffect(()=>{let active=true;(async()=>{
   try{
    const supabase=createClient();const {data:{session},error:authError}=await supabase.auth.getSession();
@@ -27,7 +27,7 @@ export default function DashboardPage(){
    if(!response.ok)throw new Error(response.status===503?"L'API Django ou Supabase n'est pas encore configurée.":`Erreur API organisations (${response.status}).`);
    const payload=await response.json();const rows:Organization[]=payload.items||[];
    if(!active)return;setOrgs(rows);
-   if(rows.length){const orgId=rows[0].id;setSelected(orgId);
+   if(rows.length){const orgId=rows[0].id;
     const entries=await Promise.all(modules.map(async m=>{try{const r=await fetch(`${base}/api/v1/organizations/${encodeURIComponent(orgId)}/${m.path}/?limit=100`,{headers,cache:"no-store"});if(!r.ok)return [m.path,0] as const;const data:Collection=await r.json();return [m.path,data.items?.length??0] as const;}catch{return [m.path,0] as const;}}));
     if(active)setCounts(Object.fromEntries(entries));
    }
