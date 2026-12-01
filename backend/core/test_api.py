@@ -109,7 +109,7 @@ class MonitoringIngestionTests(SimpleTestCase):
 
     @override_settings(MONITORING_INGESTION_TOKEN="expected-secret")
     @patch("core.tenant_api._atomic")
-    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api._db_cursor")
     @patch("core.tenant_api._query_one", return_value=("resource-id", None, "server"))
     @patch("core.tenant_api._evaluate_alert_rules", return_value=None)
     def test_ingests_event_and_returns_created_status(self, alert_mock, resource_mock, cursor_mock, atomic_mock):
@@ -135,7 +135,7 @@ class MonitoringIngestionTests(SimpleTestCase):
         alert_mock.assert_called_once()
 
 class AlertEvaluationTests(SimpleTestCase):
-    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api._db_cursor")
     @patch("core.tenant_api._query_rows")
     def test_critical_matching_rule_creates_incident_and_audit_entry(self, rules_mock, cursor_mock):
         rules_mock.return_value = [{
@@ -164,7 +164,7 @@ class AlertEvaluationTests(SimpleTestCase):
         self.assertEqual(incident_id, "55555555-5555-4555-8555-555555555555")
         self.assertEqual(cursor.execute.call_count, 2)
 
-    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api._db_cursor")
     @patch("core.tenant_api._query_rows")
     def test_rule_does_not_match_event_type(self, rules_mock, cursor_mock):
         rules_mock.return_value = [{
@@ -184,7 +184,7 @@ class AlertEvaluationTests(SimpleTestCase):
         self.assertIsNone(incident_id)
         cursor_mock.assert_not_called()
 
-    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api._db_cursor")
     @patch("core.tenant_api._atomic")
     @patch("core.tenant_api.require_membership", return_value="admin")
     def test_admin_can_create_alert_rule(self, membership_mock, atomic_mock, cursor_mock):
@@ -219,7 +219,7 @@ class AlertEvaluationTests(SimpleTestCase):
         self.assertEqual(cursor.execute.call_count, 2)
 
 class IncidentLifecycleTests(SimpleTestCase):
-    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api._db_cursor")
     @patch("core.tenant_api._atomic")
     @patch("core.tenant_api.require_membership", return_value="support")
     def test_support_role_can_resolve_incident_and_audit_change(self, membership_mock, atomic_mock, cursor_mock):
@@ -248,7 +248,7 @@ class IncidentLifecycleTests(SimpleTestCase):
         self.assertEqual(cursor.execute.call_count, 2)
 
 class AIApprovalDecisionTests(SimpleTestCase):
-    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api._db_cursor")
     @patch("core.tenant_api._atomic")
     @patch("core.tenant_api.require_membership", return_value="tech_lead")
     def test_privileged_user_can_record_ai_approval_decision(self, membership_mock, atomic_mock, cursor_mock):
