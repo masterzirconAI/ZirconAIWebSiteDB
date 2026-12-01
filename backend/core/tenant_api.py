@@ -264,7 +264,7 @@ class MonitoringEventIngestionView(APIView):
                     "ON CONFLICT (organization_id, deduplication_key) "
                     "WHERE deduplication_key IS NOT NULL "
                     "DO UPDATE SET received_at = now() "
-                    "RETURNING id, organization_id, resource_id, event_type, severity, title, occurred_at, received_at, (xmax = 0) AS inserted",
+                    "RETURNING id, organization_id, resource_id, event_type, severity, title, source, occurred_at, received_at, (xmax = 0) AS inserted",
                     [organization_id, resource_id, event_type, severity, title, details_json,
                      source, occurred_at, deduplication_key],
                 )
