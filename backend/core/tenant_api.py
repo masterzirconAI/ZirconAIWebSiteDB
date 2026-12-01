@@ -29,6 +29,7 @@ RESOURCE_CONFIG = {
     "approval-requests": ("approval_requests", "id, project_id, requested_by, approver_id, action_type, payload, status, reason, decided_at, created_at", "created_at"),
     "ai-agent-runs": ("ai_agent_runs", "id, project_id, agent_name, provider, model, task_type, input_summary, output_summary, status, tokens_input, tokens_output, cost_amount, cost_currency, started_at, completed_at, created_at", "created_at"),
     "ai-approval-requests": ("ai_approval_requests", "id, agent_run_id, requested_by, approver_id, operation, proposed_action, status, decision_reason, decided_at, created_at", "created_at"),
+    "alert-rules": ("alert_rules", "id, name, resource_type, severity, condition, enabled, created_at", "created_at"),
 }
 
 
@@ -96,6 +97,53 @@ class OrganizationResourcesView(APIView):
         return Response({"items": rows, "limit": limit, "offset": offset})
 
     def post(self, request, organization_id, resource):
+        if resource == "alert-rules":
+            role = require_membership(organization_id, request.user.id, write=True)
+            if role not in {"owner", "pilot", "admin", "tech_lead"}:
+                raise PermissionDenied("Your organization role cannot manage alert rules.")
+            name = str(request.data.get("name", "")).strip()
+            resource_type = request.data.get("resource_type") or None
+            severity = str(request.data.get("severity", "warning")).strip().lower()
+            condition = request.data.get("condition", {})
+            enabled = request.data.get("enabled", True)
+            allowed_resource_types = {"server", "vm", "container", "database", "api", "application", "network", "other"}
+            if not name or len(name) > 160:
+                raise ValidationError({"name": "name is required (max 160 characters)."})
+            if resource_type is not None and resource_type not in allowed_resource_types:
+                raise ValidationError({"resource_type": "Unsupported monitoring resource type."})
+            if severity not in {"info", "warning", "error", "critical"}:
+                raise ValidationError({"severity": "Allowed values: info, warning, error, critical."})
+            if not isinstance(condition, dict):
+                raise ValidationError({"condition": "condition must be a JSON object."})
+            allowed_conditions = {"event_type", "source", "title_contains", "severity_at_least"}
+            if set(condition) - allowed_conditions:
+                raise ValidationError({"condition": "Supported keys: event_type, source, title_contains, severity_at_least."})
+            for key, value in condition.items():
+                if not isinstance(value, str) or len(value) > 160:
+                    raise ValidationError({"condition": f"{key} must be a string of at most 160 characters."})
+            if condition.get("severity_at_least") and condition["severity_at_least"] not in SEVERITY_RANK:
+                raise ValidationError({"condition": "severity_at_least must be info, warning, error or critical."})
+            if not isinstance(enabled, bool):
+                raise ValidationError({"enabled": "enabled must be a boolean."})
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "INSERT INTO public.alert_rules "
+                        "(organization_id, name, resource_type, severity, condition, enabled) "
+                        "VALUES (%s, %s, %s, %s, %s::jsonb, %s) "
+                        "RETURNING id, name, resource_type, severity, condition, enabled, created_at",
+                        [str(organization_id), name, resource_type, severity, json.dumps(condition), enabled],
+                    )
+                    columns = [column[0] for column in cursor.description]
+                    rule = dict(zip(columns, cursor.fetchone()))
+                    cursor.execute(
+                        "INSERT INTO public.audit_logs "
+                        "(organization_id, actor_user_id, action, entity_type, entity_id, metadata) "
+                        "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
+                        [str(organization_id), str(request.user.id), "alert_rule.created", "alert_rule",
+                         str(rule["id"]), json.dumps({"source": "api"})],
+                    )
+            return Response(rule, status=201)
         if resource != "projects":
             raise ValidationError({"resource": "Creation is not enabled for this resource yet."})
         require_membership(organization_id, request.user.id, write=True)
