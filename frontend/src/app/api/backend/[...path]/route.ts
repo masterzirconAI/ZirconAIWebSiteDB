@@ -3,13 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 const ALLOWED_EXACT = new Set(["api/v1/organizations"]);
 const TENANT_RESOURCE = /^api\/v1\/organizations\/[0-9a-f-]{36}\/(projects|applications|incidents|service-requests|maintenance-plans|crm-contacts|crm-opportunities|monitoring-events|tasks|milestones|deliverables|decisions|approval-requests|ai-agent-runs|ai-approval-requests)$/i;
 
-export async function GET(
+async function proxy(
   request: NextRequest,
-  context: { params: Promise<{ path: string[] }> }
+  context: { params: Promise<{ path: string[] }> },
+  method: "GET" | "POST"
 ) {
   const { path } = await context.params;
   const endpoint = path.join("/").replace(/\/$/, "");
-  if (!ALLOWED_EXACT.has(endpoint) && !TENANT_RESOURCE.test(endpoint)) {
+  const isAllowed = ALLOWED_EXACT.has(endpoint) || TENANT_RESOURCE.test(endpoint);
+  if (!isAllowed || (method === "POST" && !endpoint.endsWith("/projects"))) {
     return NextResponse.json({ detail: "Endpoint not allowed." }, { status: 404 });
   }
 
@@ -23,13 +25,19 @@ export async function GET(
   const target = new URL(`/${endpoint}/`, base);
   request.nextUrl.searchParams.forEach((value, key) => target.searchParams.append(key, value));
   try {
+    const body = method === "POST" ? await request.text() : undefined;
     const upstream = await fetch(target, {
-      method: "GET",
-      headers: { Authorization: authorization, Accept: "application/json" },
+      method,
+      headers: {
+        Authorization: authorization,
+        Accept: "application/json",
+        ...(method === "POST" ? { "Content-Type": "application/json" } : {})
+      },
+      body,
       cache: "no-store"
     });
-    const body = await upstream.text();
-    return new NextResponse(body, {
+    const responseBody = await upstream.text();
+    return new NextResponse(responseBody, {
       status: upstream.status,
       headers: {
         "Content-Type": upstream.headers.get("content-type") || "application/json",
@@ -39,4 +47,12 @@ export async function GET(
   } catch {
     return NextResponse.json({ detail: "Django API is unavailable." }, { status: 502 });
   }
+}
+
+export async function GET(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, context, "GET");
+}
+
+export async function POST(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, context, "POST");
 }
