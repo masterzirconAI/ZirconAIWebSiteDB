@@ -19,6 +19,7 @@
 - Monitoring connector ingestion is protected by a server-side shared secret, validates organization/resource ownership, supports idempotent retries and updates resource last-seen.
 - Alert-rule evaluation supports event_type, source, title_contains and severity_at_least. Matching error/critical rules create incidents and audit entries in the same transaction.
 - Incident lifecycle transitions (open, investigating, mitigating, resolved, closed) are role-gated and transactionally audited.
+- Human approval/rejection of pending Victor AI actions is restricted to owner, pilot, admin and tech_lead roles; decisions are audited and never execute the proposed action.
 
 ## Frontend delivered in feature branch
 - Next.js application aligned with the existing mainline frontend.
