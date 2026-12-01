@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, BriefcaseBusiness, RefreshCw, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Organization = { organization_id: string; role: string; organizations?: { id: string; name: string; slug: string; status: string } };
+type Organization = { id: string; name: string; slug: string; status: string; role: string };
 type Project = {
   id: string; organization_id: string; code: string; name: string;
   description: string | null; lifecycle_stage: string; status: string;
@@ -36,12 +36,12 @@ export default function ProjectsPage() {
   const load = useCallback(async (orgId: string, token: string) => {
     setBusy(true); setError("");
     try {
-      const response = await fetch(`/api/backend/api/v1/projects/?organization_id=${encodeURIComponent(orgId)}`, {
+      const response = await fetch(`/api/backend/api/v1/organizations/${encodeURIComponent(orgId)}/projects/?limit=100`, {
         headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store"
       });
       if (!response.ok) throw new Error(response.status === 503 ? "Le service de données est indisponible." : `Chargement impossible (${response.status}).`);
       const payload = await response.json();
-      setProjects(Array.isArray(payload.results) ? payload.results : []);
+      setProjects(Array.isArray(payload.items) ? payload.items : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Impossible de charger les projets.");
       setProjects([]);
@@ -62,10 +62,10 @@ export default function ProjectsPage() {
         });
         if (!response.ok) throw new Error(`Chargement des organisations impossible (${response.status}).`);
         const payload = await response.json();
-        const orgs: Organization[] = Array.isArray(payload.results) ? payload.results : [];
+        const orgs: Organization[] = Array.isArray(payload.items) ? payload.items : [];
         if (!active) return;
         setOrganizations(orgs);
-        const firstId = orgs[0]?.organization_id ?? "";
+        const firstId = orgs[0]?.id ?? "";
         setOrganizationId(firstId);
         if (firstId) await load(firstId, session.access_token);
         else setBusy(false);
@@ -99,7 +99,7 @@ export default function ProjectsPage() {
         <div><Link href="/dashboard" className="muted" style={{display:"inline-flex",alignItems:"center",gap:7,marginBottom:12}}><ArrowLeft size={14}/> Retour au dashboard</Link><div className="eyebrow">Workspace / Delivery</div><h1>Projets</h1><p>Consultez les projets accessibles dans l'organisation sélectionnée.</p></div>
         <span className="tag">Lecture seule · RLS activé</span>
       </div>
-      {organizations.length > 1 && <div className="data-card" style={{marginBottom:16,maxWidth:520}}><label htmlFor="org-select" className="muted">Organisation</label><select id="org-select" value={organizationId} onChange={e=>changeOrganization(e.target.value)} style={{display:"block",width:"100%",marginTop:8,padding:12,borderRadius:9,background:"#0b1422",color:"var(--text)",border:"1px solid var(--line)"}}>{organizations.map(org=><option key={org.organization_id} value={org.organization_id}>{org.organizations?.name ?? org.organization_id}</option>)}</select></div>}
+      {organizations.length > 1 && <div className="data-card" style={{marginBottom:16,maxWidth:520}}><label htmlFor="org-select" className="muted">Organisation</label><select id="org-select" value={organizationId} onChange={e=>changeOrganization(e.target.value)} style={{display:"block",width:"100%",marginTop:8,padding:12,borderRadius:9,background:"#0b1422",color:"var(--text)",border:"1px solid var(--line)"}}>{organizations.map(org=><option key={org.id} value={org.organization_id}>{org.name ?? org.id}</option>)}</select></div>}
       <section className="stats" style={{gridTemplateColumns:"repeat(2,minmax(0,1fr))",maxWidth:520}}>
         <div className="stat-card"><small>Projets visibles</small><strong>{projects.length}</strong><span>Selon vos droits d'organisation</span></div>
         <div className="stat-card"><small>Résultats filtrés</small><strong>{filtered.length}</strong><span>Sur la page chargée</span></div>
