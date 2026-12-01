@@ -1,5 +1,13 @@
+import hmac
+import json
+from uuid import UUID
+
+from django.conf import settings
 from django.db import IntegrityError, connection, transaction
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied, ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -125,3 +133,85 @@ class OrganizationResourcesView(APIView):
         except IntegrityError as exc:
             raise ValidationError({"code": "A project with this code may already exist in this organization."}) from exc
         return Response(project, status=201)
+
+
+class MonitoringEventIngestionView(APIView):
+    """Authenticated connector endpoint for idempotent monitoring event ingestion."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        expected = settings.MONITORING_INGESTION_TOKEN
+        supplied = request.headers.get("X-ZirconAI-Ingestion-Key", "")
+        if not expected:
+            return Response({"detail": "Monitoring ingestion is not configured."}, status=503)
+        if not supplied or not hmac.compare_digest(supplied, expected):
+            raise AuthenticationFailed("Invalid monitoring ingestion credential.")
+
+        try:
+            organization_id = str(UUID(str(request.data.get("organization_id", ""))))
+            resource_id = str(UUID(str(request.data.get("resource_id", ""))))
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValidationError({"organization_id": "Valid organization_id and resource_id UUIDs are required."}) from exc
+
+        event_type = str(request.data.get("event_type", "")).strip()
+        title = str(request.data.get("title", "")).strip()
+        severity = str(request.data.get("severity", "info")).strip().lower()
+        source = str(request.data.get("source", "connector")).strip()
+        deduplication_key = str(request.data.get("deduplication_key", "")).strip() or None
+        if not event_type or len(event_type) > 80:
+            raise ValidationError({"event_type": "event_type is required (max 80 characters)."})
+        if not title or len(title) > 240:
+            raise ValidationError({"title": "title is required (max 240 characters)."})
+        if severity not in {"info", "warning", "error", "critical"}:
+            raise ValidationError({"severity": "Allowed values: info, warning, error, critical."})
+        if not source or len(source) > 120:
+            raise ValidationError({"source": "source is required (max 120 characters)."})
+        if deduplication_key and len(deduplication_key) > 255:
+            raise ValidationError({"deduplication_key": "Maximum length is 255 characters."})
+
+        occurred_at_raw = request.data.get("occurred_at")
+        occurred_at = parse_datetime(str(occurred_at_raw)) if occurred_at_raw else timezone.now()
+        if occurred_at is None:
+            raise ValidationError({"occurred_at": "Use a valid ISO-8601 timestamp."})
+        if timezone.is_naive(occurred_at):
+            occurred_at = timezone.make_aware(occurred_at, timezone.get_current_timezone())
+
+        details = request.data.get("details", {})
+        try:
+            details_json = json.dumps(details)
+        except (TypeError, ValueError) as exc:
+            raise ValidationError({"details": "details must be valid JSON data."}) from exc
+
+        resource = _query_one(
+            "SELECT id FROM public.monitoring_resources "
+            "WHERE id = %s AND organization_id = %s AND enabled = TRUE",
+            [resource_id, organization_id],
+        )
+        if not resource:
+            raise ValidationError({"resource_id": "No enabled monitoring resource matches this organization."})
+
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "INSERT INTO public.monitoring_events "
+                    "(organization_id, resource_id, event_type, severity, title, details, source, occurred_at, deduplication_key) "
+                    "VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s) "
+                    "ON CONFLICT (organization_id, deduplication_key) "
+                    "WHERE deduplication_key IS NOT NULL "
+                    "DO UPDATE SET received_at = now() "
+                    "RETURNING id, organization_id, resource_id, event_type, severity, title, occurred_at, received_at, (xmax = 0) AS inserted",
+                    [organization_id, resource_id, event_type, severity, title, details_json,
+                     source, occurred_at, deduplication_key],
+                )
+                columns = [column[0] for column in cursor.description]
+                event = dict(zip(columns, cursor.fetchone()))
+                cursor.execute(
+                    "UPDATE public.monitoring_resources "
+                    "SET last_seen_at = GREATEST(COALESCE(last_seen_at, %s), %s), updated_at = now() "
+                    "WHERE id = %s AND organization_id = %s",
+                    [occurred_at, occurred_at, resource_id, organization_id],
+                )
+        inserted = bool(event.pop("inserted"))
+        return Response(event, status=201 if inserted else 200)
