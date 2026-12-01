@@ -6,12 +6,12 @@ const TENANT_RESOURCE = /^api\/v1\/organizations\/[0-9a-f-]{36}\/(projects|appli
 async function proxy(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
-  method: "GET" | "POST"
+  method: "GET" | "POST" | "PATCH"
 ) {
   const { path } = await context.params;
   const endpoint = path.join("/").replace(/\/$/, "");
   const isAllowed = ALLOWED_EXACT.has(endpoint) || TENANT_RESOURCE.test(endpoint);
-  if (!isAllowed || (method === "POST" && !endpoint.endsWith("/projects") && !endpoint.endsWith("/alert-rules"))) {
+  if (!isAllowed || (method === "POST" && !endpoint.endsWith("/projects") && !endpoint.endsWith("/alert-rules")) || (method === "PATCH" && !endpoint.endsWith("/incidents"))) {
     return NextResponse.json({ detail: "Endpoint not allowed." }, { status: 404 });
   }
 
@@ -25,13 +25,13 @@ async function proxy(
   const target = new URL(`/${endpoint}/`, base);
   request.nextUrl.searchParams.forEach((value, key) => target.searchParams.append(key, value));
   try {
-    const body = method === "POST" ? await request.text() : undefined;
+    const body = method === "GET" ? undefined : await request.text();
     const upstream = await fetch(target, {
       method,
       headers: {
         Authorization: authorization,
         Accept: "application/json",
-        ...(method === "POST" ? { "Content-Type": "application/json" } : {})
+        ...(method !== "GET" ? { "Content-Type": "application/json" } : {})
       },
       body,
       cache: "no-store"
