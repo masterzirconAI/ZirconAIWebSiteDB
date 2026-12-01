@@ -35,7 +35,7 @@
 - Newer incident lifecycle changes and cleanup commits have triggered fresh CI runs; validate the latest branch head before merging.
 - Supabase EXPLAIN confirmed the monitoring ingestion upsert uses the intended partial unique index.
 
-## Remaining before production
+- Docker/Compose packaging, Next.js standalone image, backend static collection, Nginx reverse proxy and OVH VPS deployment guide prepared for `platform.zirconai.fr`; no VPS deployment performed.\n\n## Remaining before production
 - Monitoring connector secret must be provisioned and rotated in backend hosting secrets; per-resource credential management is a future hardening step.
 - Notification delivery, background workers, event retention and alert escalation schedules.
 - Full CRUD for tasks, milestones, deliverables, decisions, CRM, service requests and maintenance.
