@@ -40,7 +40,7 @@
 - Backend: 13 Django tests passed; Django system check passed.
 - Cross-version backend CI: system checks and tests passed on Python 3.10, 3.11, 3.12 and 3.13.
 - Frontend CI: TypeScript check and Next.js production build passed.
-- Container CI: Compose configuration validation and backend image build passed; frontend image build is still running.
+- Container CI: Compose configuration validation passed; backend and frontend production images both built successfully.
 - Supabase EXPLAIN confirmed monitoring event upsert uses the intended partial unique index.
 
 ## Remaining before production
