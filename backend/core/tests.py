@@ -52,7 +52,6 @@ class TenantResourceApiTests(SimpleTestCase):
         rows_mock.return_value = [
             {"id": "org-1", "name": "ZirconAI", "slug": "zirconai", "status": "active", "role": "owner"}
         ]
-        from .tenant_api import OrganizationListView
         request = APIRequestFactory().get("/api/v1/organizations/")
         force_authenticate(request, user=FakeUser())
         response = OrganizationListView.as_view()(request)
@@ -73,9 +72,6 @@ class TenantResourceApiTests(SimpleTestCase):
         self.assertEqual(response.status_code, 403)
         rows_mock.assert_not_called()
 
-from django.test import override_settings
-from django.utils import timezone
-from .tenant_api import MonitoringEventIngestionView
 
 
 class MonitoringIngestionTests(SimpleTestCase):
