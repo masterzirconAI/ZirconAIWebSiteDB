@@ -105,6 +105,44 @@ class OrganizationResourcesView(APIView):
     def patch(self, request, organization_id, resource):
         if not isinstance(request.data, dict):
             raise ValidationError({"body": "A JSON object is required."})
+        if resource == "ai-approval-requests":
+            role = require_membership(organization_id, request.user.id)
+            if role not in {"owner", "pilot", "admin", "tech_lead"}:
+                raise PermissionDenied("Your organization role cannot decide AI approval requests.")
+            try:
+                approval_id = str(UUID(str(request.data.get("approval_id", ""))))
+            except (ValueError, TypeError, AttributeError) as exc:
+                raise ValidationError({"approval_id": "A valid approval UUID is required."}) from exc
+            decision = str(request.data.get("status", "")).strip().lower()
+            reason = str(request.data.get("decision_reason", "")).strip()
+            if decision not in {"approved", "rejected"}:
+                raise ValidationError({"status": "Allowed decisions: approved or rejected."})
+            if len(reason) > 2000:
+                raise ValidationError({"decision_reason": "Maximum length is 2000 characters."})
+            with _atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE public.ai_approval_requests "
+                        "SET status = %s, approver_id = %s, decision_reason = %s, decided_at = now() "
+                        "WHERE id = %s AND organization_id = %s AND status = 'pending' "
+                        "RETURNING id, agent_run_id, operation, proposed_action, status, decision_reason, decided_at",
+                        [decision, str(request.user.id), reason, approval_id, str(organization_id)],
+                    )
+                    row = cursor.fetchone()
+                    if not row:
+                        return Response({"detail": "Pending AI approval request not found."}, status=404)
+                    columns = [column[0] for column in cursor.description]
+                    approval = dict(zip(columns, row))
+                    cursor.execute(
+                        "INSERT INTO public.audit_logs "
+                        "(organization_id, actor_user_id, action, entity_type, entity_id, metadata) "
+                        "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
+                        [str(organization_id), str(request.user.id), "ai.approval_decided",
+                         "ai_approval_request", str(approval_id),
+                         json.dumps({"decision": decision, "reason": reason})],
+                    )
+            # This records a human decision only. It never executes the proposed action.
+            return Response(approval)
         if resource != "incidents":
             raise ValidationError({"resource": "Updates are not enabled for this resource."})
         role = require_membership(organization_id, request.user.id)
