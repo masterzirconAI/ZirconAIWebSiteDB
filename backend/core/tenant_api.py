@@ -109,6 +109,46 @@ class OrganizationResourcesView(APIView):
     def patch(self, request, organization_id, resource):
         if not isinstance(request.data, dict):
             raise ValidationError({"body": "A JSON object is required."})
+        if resource == "tasks":
+            role = require_membership(organization_id, request.user.id)
+            if role not in {"owner", "pilot", "admin", "project_manager", "tech_lead"}:
+                raise PermissionDenied("Your organization role cannot update project tasks.")
+            try:
+                task_id = str(UUID(str(request.data.get("task_id", ""))))
+            except (ValueError, TypeError, AttributeError) as exc:
+                raise ValidationError({"task_id": "A valid task UUID is required."}) from exc
+            status = request.data.get("status")
+            priority = request.data.get("priority")
+            allowed_statuses = {"todo", "in_progress", "blocked", "done", "cancelled"}
+            allowed_priorities = {"low", "medium", "high", "urgent"}
+            if status is not None and status not in allowed_statuses:
+                raise ValidationError({"status": "Allowed values: todo, in_progress, blocked, done, cancelled."})
+            if priority is not None and priority not in allowed_priorities:
+                raise ValidationError({"priority": "Allowed values: low, medium, high, urgent."})
+            if status is None and priority is None:
+                raise ValidationError({"fields": "Provide status or priority to update."})
+            with _atomic():
+                with _db_cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE public.project_tasks SET status = COALESCE(%s, status), "
+                        "priority = COALESCE(%s, priority), updated_at = now() "
+                        "WHERE id = %s AND organization_id = %s "
+                        "RETURNING id, project_id, milestone_id, title, status, priority, assigned_to, due_at, updated_at",
+                        [status, priority, task_id, str(organization_id)],
+                    )
+                    row = cursor.fetchone()
+                    if not row:
+                        return Response({"detail": "Task not found."}, status=404)
+                    columns = [column[0] for column in cursor.description]
+                    task = dict(zip(columns, row))
+                    cursor.execute(
+                        "INSERT INTO public.audit_logs "
+                        "(organization_id, actor_user_id, action, entity_type, entity_id, metadata) "
+                        "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
+                        [str(organization_id), str(request.user.id), "project_task.updated", "project_task",
+                         str(task_id), json.dumps({"status": status, "priority": priority})],
+                    )
+            return Response(task)
         if resource == "ai-approval-requests":
             role = require_membership(organization_id, request.user.id)
             if role not in {"owner", "pilot", "admin", "tech_lead"}:
@@ -187,6 +227,84 @@ class OrganizationResourcesView(APIView):
     def post(self, request, organization_id, resource):
         if not isinstance(request.data, dict):
             raise ValidationError({"body": "A JSON object is required."})
+        if resource == "tasks":
+            role = require_membership(organization_id, request.user.id, write=True)
+            if role not in {"owner", "pilot", "admin", "project_manager", "tech_lead"}:
+                raise PermissionDenied("Your organization role cannot create project tasks.")
+            try:
+                project_id = str(UUID(str(request.data.get("project_id", ""))))
+            except (ValueError, TypeError, AttributeError) as exc:
+                raise ValidationError({"project_id": "A valid project UUID is required."}) from exc
+            title = str(request.data.get("title", "")).strip()
+            description = str(request.data.get("description", "")).strip()
+            status = str(request.data.get("status", "todo")).strip().lower()
+            priority = str(request.data.get("priority", "medium")).strip().lower()
+            allowed_statuses = {"todo", "in_progress", "blocked", "done", "cancelled"}
+            allowed_priorities = {"low", "medium", "high", "urgent"}
+            if not title or len(title) > 240:
+                raise ValidationError({"title": "title is required (max 240 characters)."})
+            if status not in allowed_statuses:
+                raise ValidationError({"status": "Allowed values: todo, in_progress, blocked, done, cancelled."})
+            if priority not in allowed_priorities:
+                raise ValidationError({"priority": "Allowed values: low, medium, high, urgent."})
+            project = _query_one(
+                "SELECT id FROM public.projects WHERE id = %s AND organization_id = %s",
+                [project_id, str(organization_id)],
+            )
+            if not project:
+                raise ValidationError({"project_id": "Project not found in this organization."})
+            milestone_id = request.data.get("milestone_id") or None
+            if milestone_id:
+                try:
+                    milestone_id = str(UUID(str(milestone_id)))
+                except (ValueError, TypeError, AttributeError) as exc:
+                    raise ValidationError({"milestone_id": "A valid milestone UUID is required."}) from exc
+                milestone = _query_one(
+                    "SELECT id FROM public.project_milestones "
+                    "WHERE id = %s AND project_id = %s AND organization_id = %s",
+                    [milestone_id, project_id, str(organization_id)],
+                )
+                if not milestone:
+                    raise ValidationError({"milestone_id": "Milestone does not belong to this project."})
+            assigned_to = request.data.get("assigned_to") or None
+            if assigned_to:
+                try:
+                    assigned_to = str(UUID(str(assigned_to)))
+                except (ValueError, TypeError, AttributeError) as exc:
+                    raise ValidationError({"assigned_to": "A valid user UUID is required."}) from exc
+                assignee = _query_one(
+                    "SELECT user_id FROM public.organization_memberships "
+                    "WHERE organization_id = %s AND user_id = %s",
+                    [str(organization_id), assigned_to],
+                )
+                if not assignee:
+                    raise ValidationError({"assigned_to": "Assignee must be a member of this organization."})
+            due_at_raw = request.data.get("due_at")
+            due_at = parse_datetime(str(due_at_raw)) if due_at_raw else None
+            if due_at_raw and due_at is None:
+                raise ValidationError({"due_at": "Use a valid ISO-8601 timestamp."})
+            if due_at is not None and timezone.is_naive(due_at):
+                due_at = timezone.make_aware(due_at, timezone.get_current_timezone())
+            with _atomic():
+                with _db_cursor() as cursor:
+                    cursor.execute(
+                        "INSERT INTO public.project_tasks "
+                        "(organization_id, project_id, milestone_id, title, description, status, priority, assigned_to, due_at) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                        "RETURNING id, project_id, milestone_id, title, description, status, priority, assigned_to, due_at, created_at, updated_at",
+                        [str(organization_id), project_id, milestone_id, title, description, status,
+                         priority, assigned_to, due_at],
+                    )
+                    columns = [column[0] for column in cursor.description]
+                    task = dict(zip(columns, cursor.fetchone()))
+                    cursor.execute(
+                        "INSERT INTO public.audit_logs "
+                        "(organization_id, actor_user_id, action, entity_type, entity_id, metadata) "
+                        "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
+                        [str(organization_id), str(request.user.id), "project_task.created", "project_task",
+                         str(task["id"]), json.dumps({"project_id": project_id})],
+                    )
+            return Response(task, status=201)
         if resource == "alert-rules":
             role = require_membership(organization_id, request.user.id, write=True)
             if role not in {"owner", "pilot", "admin", "tech_lead"}:
