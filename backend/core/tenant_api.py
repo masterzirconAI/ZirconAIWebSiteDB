@@ -121,10 +121,12 @@ class OrganizationResourcesView(APIView):
             priority = request.data.get("priority")
             allowed_statuses = {"todo", "in_progress", "blocked", "done", "cancelled"}
             allowed_priorities = {"low", "medium", "high", "urgent"}
-            if status is not None and status not in allowed_statuses:
+            if status is not None and (not isinstance(status, str) or status.strip().lower() not in allowed_statuses):
                 raise ValidationError({"status": "Allowed values: todo, in_progress, blocked, done, cancelled."})
-            if priority is not None and priority not in allowed_priorities:
+            if priority is not None and (not isinstance(priority, str) or priority.strip().lower() not in allowed_priorities):
                 raise ValidationError({"priority": "Allowed values: low, medium, high, urgent."})
+            status = status.strip().lower() if isinstance(status, str) else status
+            priority = priority.strip().lower() if isinstance(priority, str) else priority
             if status is None and priority is None:
                 raise ValidationError({"fields": "Provide status or priority to update."})
             with _atomic():
