@@ -75,6 +75,9 @@ Collections tenant-scoped : `projects`, `applications`, `incidents`, `service-re
 
 Les lectures tenant-scoped vérifient explicitement l'adhésion dans `organization_memberships`. Les données de gouvernance IA sont réservées aux rôles owner, pilot, admin et tech_lead. La création de projet est réservée aux rôles owner, pilot, admin, project_manager et tech_lead.
 
+## First Pilot provisioning
+Create and confirm the user in Supabase Auth first, then run `python manage.py provision_pilot` with `ZIRCONAI_BOOTSTRAP_USER_ID`, `ZIRCONAI_BOOTSTRAP_ORG_NAME` and `ZIRCONAI_BOOTSTRAP_ORG_SLUG` set in the backend environment. The command provisions the organization owner and platform Pilot registry; it never creates a password. See `docs/deployment/OVH-VPS-DOCKER.md`.
+
 ## Supabase
 Les migrations versionnées sont dans `supabase/migrations/`. Vérifier l'historique distant avant d'appliquer une migration. La cible attendue est le projet ci-dessus.
 
