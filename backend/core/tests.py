@@ -130,4 +130,5 @@ class MonitoringIngestionTests(SimpleTestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["event_type"], "heartbeat")
         self.assertNotIn("inserted", response.data)
-        self.assertEqual(cursor.execute.call_count, 2)\n        alert_mock.assert_called_once()
+        self.assertEqual(cursor.execute.call_count, 2)
+        alert_mock.assert_called_once()
