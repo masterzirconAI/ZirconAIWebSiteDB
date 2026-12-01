@@ -79,7 +79,9 @@ class OrganizationResourcesView(APIView):
     """Tenant-scoped read API. Resource names and SQL projections are allow-listed."""
 
     def get(self, request, organization_id, resource):
-        require_membership(organization_id, request.user.id)
+        role = require_membership(organization_id, request.user.id)
+        if resource in {"approval-requests", "ai-agent-runs", "ai-approval-requests", "alert-rules"} and role not in {"owner", "pilot", "admin", "tech_lead"}:
+            raise PermissionDenied("Your organization role cannot access governance and alert-rule data.")
         config = RESOURCE_CONFIG.get(resource)
         if not config:
             raise ValidationError({"resource": "Unsupported resource."})
