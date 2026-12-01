@@ -41,8 +41,8 @@ export default function ModulePage(){
    if(authError||!session){router.replace("/login");return;}if(!active)return;setEmail(session.user.email??"");
    const orgResponse=await fetch("/api/backend/api/v1/organizations/",{headers:{Authorization:`Bearer ${session.access_token}`},cache:"no-store"});
    if(!orgResponse.ok)throw new Error(`Chargement des organisations impossible (${orgResponse.status}).`);
-   const orgPayload=await orgResponse.json();const organizationId=orgPayload.items?.[0]?.id??"";
-   if(!active)return;setOrgId(organizationId);
+   const orgPayload=await orgResponse.json();const organization=orgPayload.items?.[0];const organizationId=organization?.id??"";
+   if(!active)return;setOrgId(organizationId);setOrgRole(organization?.role??"");
    if(!organizationId){setRows([]);return;}
    const response=await fetch(`/api/backend/api/v1/organizations/${encodeURIComponent(organizationId)}/${key}/?limit=100`,{headers:{Authorization:`Bearer ${session.access_token}`},cache:"no-store"});
    if(!response.ok)throw new Error(`Chargement impossible (${response.status}).`);
