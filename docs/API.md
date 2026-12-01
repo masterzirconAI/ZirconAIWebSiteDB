@@ -25,10 +25,18 @@ All collection routes require active membership in the path organization. The AP
 - `GET /organizations/{organization_id}/approval-requests/`
 - `GET /organizations/{organization_id}/ai-agent-runs/`
 - `GET /organizations/{organization_id}/ai-approval-requests/`
+- `GET /organizations/{organization_id}/alert-rules/`
 
 List endpoints accept `limit` (1–100, default 50) and `offset` (default 0). Responses contain `items`, `limit` and `offset`. The organization ID is bound as a SQL parameter and table/column projections are fixed in server code.
 
 The AI execution and approval collections are restricted to organization roles `owner`, `pilot`, `admin` and `tech_lead`. Other members receive HTTP 403. These endpoints are read-only; they do not execute or approve proposed actions.
+
+## Alert rules
+- `POST /organizations/{organization_id}/alert-rules/`
+- Allowed roles: `owner`, `pilot`, `admin`, `tech_lead`.
+- Required: `name`, `severity`; optional `resource_type`, `condition`, `enabled`.
+- `condition` supports only `event_type`, `source`, `title_contains`, `severity_at_least`.
+- Rule creation is audited. Matching enabled rules with severity `error` or `critical` can create an incident during event ingestion.
 
 ## Monitoring connector ingestion
 - `POST /monitoring/ingest/`
