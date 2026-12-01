@@ -18,7 +18,8 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 SUPABASE_URL = env("SUPABASE_URL", default="").rstrip("/")
 SUPABASE_PUBLISHABLE_KEY = env("SUPABASE_PUBLISHABLE_KEY", default="")
-SUPABASE_SECRET_KEY = env("SUPABASE_SECRET_KEY", default="")  # Server-side only; never expose to frontend.\nMONITORING_INGESTION_TOKEN = env("MONITORING_INGESTION_TOKEN", default="")  # Connector-to-API shared secret; server-side only.
+SUPABASE_SECRET_KEY = env("SUPABASE_SECRET_KEY", default="")  # Server-side only; never expose to frontend.
+MONITORING_INGESTION_TOKEN = env("MONITORING_INGESTION_TOKEN", default="")  # Connector-to-API shared secret; server-side only.
 SUPABASE_JWKS_URL = env("SUPABASE_JWKS_URL", default=f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json" if SUPABASE_URL else "")
 SUPABASE_JWT_ISSUER = env("SUPABASE_JWT_ISSUER", default=f"{SUPABASE_URL}/auth/v1" if SUPABASE_URL else "")
 
