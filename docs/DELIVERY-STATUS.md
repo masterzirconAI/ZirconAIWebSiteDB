@@ -12,33 +12,38 @@
 ## Backend delivered in feature branch
 - Supabase asymmetric JWT verification, health and identity endpoints.
 - Organization discovery and tenant-scoped read APIs.
-- Read APIs for projects, applications, incidents, service requests, maintenance plans, CRM contacts/opportunities, monitoring events, tasks, milestones, deliverables, decisions, approval requests and governed AI execution/approval records.
-- AI governance records are restricted to owner, pilot, admin and tech_lead organization roles.
-- Project creation is restricted by role and writes an audit event transactionally.
-- Monitoring connector ingestion endpoint protected by a server-side shared secret, validates organization/resource ownership, supports idempotent retries and updates resource last-seen.
-- Alert-rule evaluation supports event_type, source, title_contains and severity_at_least conditions. Matching error/critical rules create incidents and audit entries in the same transaction.
+- Read APIs for projects, applications, incidents, service requests, maintenance plans, CRM contacts/opportunities, monitoring events, tasks, milestones, deliverables, decisions, approval requests, alert rules and governed AI execution/approval records.
+- AI governance and alert-rule data are restricted to owner, pilot, admin and tech_lead organization roles.
+- Project creation is role-gated and writes an audit event transactionally.
+- Alert-rule creation is role-gated, validates a strict condition schema and writes an audit event.
+- Monitoring connector ingestion is protected by a server-side shared secret, validates organization/resource ownership, supports idempotent retries and updates resource last-seen.
+- Alert-rule evaluation supports event_type, source, title_contains and severity_at_least. Matching error/critical rules create incidents and audit entries in the same transaction.
+- Incident lifecycle transitions (open, investigating, mitigating, resolved, closed) are role-gated and transactionally audited.
 
 ## Frontend delivered in feature branch
-- Next.js application restored as the frontend framework to match the existing mainline app.
+- Next.js application aligned with the existing mainline frontend.
 - Supabase sign-in/sign-up and authenticated dashboard.
-- Tenant-aware dashboard and read-only views for project lifecycle, CRM, monitoring, service, maintenance and AI governance data.
-- Role-gated project creation UI through the Next.js API proxy.
-- Proxy allow-lists collection reads and the project creation POST route; it forwards the user's bearer token and holds no database secret.
+- Tenant-aware dashboard and views for project lifecycle, CRM, monitoring, service, maintenance, alert rules and AI governance data.
+- Role-gated project creation and alert-rule creation forms.
+- Incident status controls for support and privileged roles.
+- Next.js API proxy allow-lists collection reads, project/alert-rule creation and incident status updates; it forwards the caller's bearer token and holds no database secret.
 
 ## CI / verification
-- Earlier branch CI passed backend checks/tests on Python 3.10–3.13 and the frontend build before it was superseded.
-- The current branch CI is being rerun after restoring the Next.js dependency graph and adding monitoring ingestion/alert evaluation tests. Do not treat the latest commits as validated until all checks complete successfully.
+- A Django test workflow completed successfully on an earlier commit after monitoring ingestion, alert evaluation and alert-rule tests were added.
+- A Next.js type-check and production build completed successfully on an earlier commit after restoring the Next.js dependency graph.
+- Newer incident lifecycle changes and cleanup commits have triggered fresh CI runs; validate the latest branch head before merging.
+- Supabase EXPLAIN confirmed the monitoring ingestion upsert uses the intended partial unique index.
 
 ## Remaining before production
 - Monitoring connector secret must be provisioned and rotated in backend hosting secrets; per-resource credential management is a future hardening step.
-- Alert rule administration UI/API, incident lifecycle transitions, notification delivery and background worker orchestration.
+- Notification delivery, background workers, event retention and alert escalation schedules.
 - Full CRUD for tasks, milestones, deliverables, decisions, CRM, service requests and maintenance.
 - Victor model provider adapters, model routing, tool permissions, cost controls, audit trail and human approval execution.
 - Complete Pilot Control Center, tenant onboarding and secure Pilot provisioning.
 - Automated tenant-isolation/RLS integration tests, JWT key-rotation tests and browser end-to-end tests.
 - Enable leaked-password protection in Supabase Auth.
 - OVH deployment, backend/frontend runtime configuration, secrets, DNS/TLS, backups, logs, metrics and rollback.
-- Review and merge PR #7 after the current CI run succeeds.
+- Review and merge PR #7 only after the latest CI checks pass.
 
 ## Production status
 The schema and the initial backend/frontend feature set are implemented, but the platform is not yet production-ready and has not been deployed to OVH or exposed to live users.
