@@ -66,6 +66,8 @@ Toutes les routes API sont sous `/api/v1`. Les routes authentifiées nécessiten
 - `GET /organizations/`
 - `GET /organizations/{organization_id}/{resource}/`
 - `POST /organizations/{organization_id}/projects/`
+- `POST /organizations/{organization_id}/tasks/`
+- `PATCH /organizations/{organization_id}/tasks/`
 - `POST /organizations/{organization_id}/alert-rules/`
 - `PATCH /organizations/{organization_id}/incidents/`
 - `PATCH /organizations/{organization_id}/ai-approval-requests/`
