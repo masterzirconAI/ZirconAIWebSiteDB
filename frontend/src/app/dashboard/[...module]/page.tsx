@@ -82,6 +82,32 @@ export default function ModulePage(){
   }catch(e){setError(e instanceof Error?e.message:"Mise à jour de l’incident impossible.");}
   finally{setUpdatingIncidentId("");}
  }
+ async function submitTask(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();if(!orgId||!taskProjectId)return;setCreateBusy(true);setError("");
+  try{
+   const {data:{session}}=await createClient().auth.getSession();if(!session){router.replace("/login");return;}
+   const response=await fetch("/api/backend/api/v1/organizations/"+encodeURIComponent(orgId)+"/tasks/",{
+    method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",Accept:"application/json"},
+    body:JSON.stringify({project_id:taskProjectId,title:taskTitle,description:taskDescription,priority:taskPriority,due_at:taskDueAt||null})
+   });
+   const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.detail||payload.title||payload.project_id||"Création de la tâche impossible ("+response.status+").");
+   setRows(current=>[payload,...current]);setTaskTitle("");setTaskDescription("");setTaskDueAt("");setTaskCreateOpen(false);
+  }catch(e){setError(e instanceof Error?e.message:"Création de la tâche impossible.");}
+  finally{setCreateBusy(false);}
+ }
+ async function updateTaskStatus(taskId:string,status:string){
+  setUpdatingTaskId(taskId);setError("");
+  try{
+   const {data:{session}}=await createClient().auth.getSession();if(!session){router.replace("/login");return;}
+   const response=await fetch("/api/backend/api/v1/organizations/"+encodeURIComponent(orgId)+"/tasks/",{
+    method:"PATCH",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",Accept:"application/json"},
+    body:JSON.stringify({task_id:taskId,status})
+   });
+   const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.detail||payload.status||"Mise à jour impossible ("+response.status+").");
+   setRows(current=>current.map(row=>String(row.id)===taskId?{...row,...payload}:row));
+  }catch(e){setError(e instanceof Error?e.message:"Mise à jour de la tâche impossible.");}
+  finally{setUpdatingTaskId("");}
+ }
  async function submitAlertRule(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!orgId)return;setCreateBusy(true);setError("");
   const condition:Record<string,string>={};
