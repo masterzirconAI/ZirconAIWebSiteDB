@@ -216,3 +216,32 @@ class AlertEvaluationTests(SimpleTestCase):
         self.assertEqual(response.data["name"], "CPU critical")
         membership_mock.assert_called_once()
         self.assertEqual(cursor.execute.call_count, 2)
+
+class IncidentLifecycleTests(SimpleTestCase):
+    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api.transaction.atomic")
+    @patch("core.tenant_api.require_membership", return_value="support")
+    def test_support_role_can_resolve_incident_and_audit_change(self, membership_mock, atomic_mock, cursor_mock):
+        cursor = cursor_mock.return_value.__enter__.return_value
+        now = timezone.now()
+        cursor.description = [
+            ("id",), ("application_id",), ("monitoring_event_id",), ("title",),
+            ("severity",), ("status",), ("detected_at",), ("resolved_at",), ("updated_at",),
+        ]
+        cursor.fetchone.return_value = (
+            "88888888-8888-4888-8888-888888888888", None, None,
+            "CPU critical", "critical", "resolved", now, now, now,
+        )
+        request = APIRequestFactory().patch(
+            "/api/v1/organizations/22222222-2222-4222-8222-222222222222/incidents/",
+            {"incident_id": "88888888-8888-4888-8888-888888888888", "status": "resolved"},
+            format="json",
+        )
+        force_authenticate(request, user=FakeUser())
+        response = OrganizationResourcesView.as_view()(
+            request, organization_id="22222222-2222-4222-8222-222222222222", resource="incidents"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "resolved")
+        membership_mock.assert_called_once()
+        self.assertEqual(cursor.execute.call_count, 2)
