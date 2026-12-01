@@ -52,7 +52,7 @@ export default function ModulePage(){
     const projectResponse=await fetch("/api/backend/api/v1/organizations/"+encodeURIComponent(organizationId)+"/projects/?limit=100",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
     if(!projectResponse.ok)throw new Error("Impossible de charger les projets pour les tâches.");
     const projectPayload=await projectResponse.json();const projectRows=Array.isArray(projectPayload.items)?projectPayload.items:[];
-    if(active){setProjects(projectRows);setTaskProjectId(current=>current||projectRows[0]?.id||"");}
+    if(active){setProjects(projectRows);setTaskProjectId(projectRows[0]?.id||"");}
    }
    const response=await fetch(`/api/backend/api/v1/organizations/${encodeURIComponent(organizationId)}/${key}/?limit=100`,{headers:{Authorization:`Bearer ${session.access_token}`},cache:"no-store"});
    if(!response.ok)throw new Error(`Chargement impossible (${response.status}).`);
