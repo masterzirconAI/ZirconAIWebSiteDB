@@ -33,6 +33,10 @@ RESOURCE_CONFIG = {
 }
 
 
+def _atomic():
+    return transaction.atomic()
+
+
 def _query_rows(query, params):
     with connection.cursor() as cursor:
         cursor.execute(query, params)
@@ -112,7 +116,7 @@ class OrganizationResourcesView(APIView):
         allowed_statuses = {"open", "investigating", "mitigating", "resolved", "closed"}
         if status not in allowed_statuses:
             raise ValidationError({"status": "Allowed values: open, investigating, mitigating, resolved, closed."})
-        with transaction.atomic():
+        with _atomic():
             with connection.cursor() as cursor:
                 cursor.execute(
                     "UPDATE public.incidents SET status = %s, "
@@ -165,7 +169,7 @@ class OrganizationResourcesView(APIView):
                 raise ValidationError({"condition": "severity_at_least must be info, warning, error or critical."})
             if not isinstance(enabled, bool):
                 raise ValidationError({"enabled": "enabled must be a boolean."})
-            with transaction.atomic():
+            with _atomic():
                 with connection.cursor() as cursor:
                     cursor.execute(
                         "INSERT INTO public.alert_rules "
@@ -200,7 +204,7 @@ class OrganizationResourcesView(APIView):
         if lifecycle_stage not in allowed_stages:
             raise ValidationError({"lifecycle_stage": "Unsupported lifecycle stage."})
         try:
-            with transaction.atomic():
+            with _atomic():
                 with connection.cursor() as cursor:
                     cursor.execute(
                     "INSERT INTO public.projects "
@@ -343,7 +347,7 @@ class MonitoringEventIngestionView(APIView):
         if not resource:
             raise ValidationError({"resource_id": "No enabled monitoring resource matches this organization."})
 
-        with transaction.atomic():
+        with _atomic():
             with connection.cursor() as cursor:
                 cursor.execute(
                     "INSERT INTO public.monitoring_events "
