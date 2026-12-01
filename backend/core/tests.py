@@ -182,3 +182,37 @@ class AlertEvaluationTests(SimpleTestCase):
         )
         self.assertIsNone(incident_id)
         cursor_mock.assert_not_called()
+
+    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api.transaction.atomic")
+    @patch("core.tenant_api.require_membership", return_value="admin")
+    def test_admin_can_create_alert_rule(self, membership_mock, atomic_mock, cursor_mock):
+        cursor = cursor_mock.return_value.__enter__.return_value
+        cursor.description = [
+            ("id",), ("name",), ("resource_type",), ("severity",),
+            ("condition",), ("enabled",), ("created_at",),
+        ]
+        cursor.fetchone.return_value = (
+            "77777777-7777-4777-8777-777777777777",
+            "CPU critical", "server", "critical",
+            {"event_type": "cpu_high", "severity_at_least": "critical"}, True, timezone.now(),
+        )
+        request = APIRequestFactory().post(
+            "/api/v1/organizations/22222222-2222-4222-8222-222222222222/alert-rules/",
+            {
+                "name": "CPU critical",
+                "resource_type": "server",
+                "severity": "critical",
+                "condition": {"event_type": "cpu_high", "severity_at_least": "critical"},
+                "enabled": True,
+            },
+            format="json",
+        )
+        force_authenticate(request, user=FakeUser())
+        response = OrganizationResourcesView.as_view()(
+            request, organization_id="22222222-2222-4222-8222-222222222222", resource="alert-rules"
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["name"], "CPU critical")
+        membership_mock.assert_called_once()
+        self.assertEqual(cursor.execute.call_count, 2)
