@@ -6,7 +6,7 @@ from django.conf import settings
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-from rest_framework.exceptions import AuthenticationFailed, PermissionDenied, ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -147,7 +147,7 @@ class MonitoringEventIngestionView(APIView):
         if not expected:
             return Response({"detail": "Monitoring ingestion is not configured."}, status=503)
         if not supplied or not hmac.compare_digest(supplied, expected):
-            raise AuthenticationFailed("Invalid monitoring ingestion credential.")
+            return Response({"detail": "Invalid monitoring ingestion credential."}, status=401)
 
         try:
             organization_id = str(UUID(str(request.data.get("organization_id", ""))))
