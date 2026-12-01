@@ -57,3 +57,17 @@ class TenantResourceApiTests(SimpleTestCase):
         response = OrganizationListView.as_view()(request)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["items"][0]["slug"], "zirconai")
+
+    @patch("core.tenant_api._query_rows")
+    @patch("core.tenant_api.require_membership")
+    def test_ai_governance_data_is_restricted_to_privileged_roles(self, membership_mock, rows_mock):
+        membership_mock.return_value = "member"
+        request = APIRequestFactory().get(
+            "/api/v1/organizations/22222222-2222-4222-8222-222222222222/ai-agent-runs/"
+        )
+        force_authenticate(request, user=FakeUser())
+        response = OrganizationResourcesView.as_view()(
+            request, organization_id="22222222-2222-4222-8222-222222222222", resource="ai-agent-runs"
+        )
+        self.assertEqual(response.status_code, 403)
+        rows_mock.assert_not_called()
