@@ -220,7 +220,7 @@ class AlertEvaluationTests(SimpleTestCase):
 
 class IncidentLifecycleTests(SimpleTestCase):
     @patch("core.tenant_api.connection.cursor")
-    @patch("core.tenant_api.transaction.atomic")
+    @patch("core.tenant_api._atomic")
     @patch("core.tenant_api.require_membership", return_value="support")
     def test_support_role_can_resolve_incident_and_audit_change(self, membership_mock, atomic_mock, cursor_mock):
         cursor = cursor_mock.return_value.__enter__.return_value
