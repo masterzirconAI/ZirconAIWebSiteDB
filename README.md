@@ -1,23 +1,25 @@
 # ZirconAI Platform
 
-Plateforme ZirconAI de pilotage technologique end-to-end : discovery, architecture, delivery, CRM, support, maintenance, supervision et opérations IA gouvernées.
+Plateforme de pilotage technologique end-to-end : discovery, architecture, delivery, CRM, support, maintenance, supervision et opérations IA gouvernées.
 
 ## Repository
-- GitHub: https://github.com/masterzirconAI/ZirconAIWebSiteDB
-- Development branch: `feature/zirconai-platform-foundation`
-- Current delivery PR: https://github.com/masterzirconAI/ZirconAIWebSiteDB/pull/6
-- Supabase project: `unygwjayhkutkuciethp` (eu-west-1)
+- GitHub : https://github.com/masterzirconAI/ZirconAIWebSiteDB
+- Branche : `feature/zirconai-control-center`
+- Pull request : https://github.com/masterzirconAI/ZirconAIWebSiteDB/pull/7
+- Supabase : projet `unygwjayhkutkuciethp` (eu-west-1)
 
-## Delivered foundation
-- Supabase tenant schema and project lifecycle, CRM, service, maintenance, monitoring and governed-AI tables.
-- Row Level Security enabled; anonymous database access revoked; authenticated direct SQL grants read-only.
-- Django API with Supabase asymmetric JWT verification, health and identity endpoints, organization discovery, tenant-scoped collection reads and role-gated project creation.
-- React + TypeScript Control Center with Supabase email/password sign-in, organization switcher, project view/create and operational collection views.
-- GitHub Actions checks for backend and frontend builds.
+## Fonctionnalités livrées dans la branche
+- Socle Supabase multi-tenant, RLS, CRM, delivery, support, maintenance, monitoring et gouvernance IA.
+- API Django avec vérification JWT Supabase, découverte des organisations et lectures tenant-scoped.
+- Création de projets contrôlée par rôle et journalisée.
+- Collections de projets, tâches, jalons, livrables, décisions, CRM, support, supervision et opérations IA.
+- Ingestion d'événements monitoring par secret serveur, déduplication et évaluation des alertes.
+- Création automatique d'incidents pour les règles d'alerte error/critical correspondantes.
+- Frontend Next.js avec connexion Supabase, dashboard, vues opérationnelles et formulaire de création de projets.
 
-The platform is not yet production-ready. Victor model adapters, event ingestion/alert workers, full lifecycle CRUD, advanced approval execution, complete portal workflows and hosting configuration remain in progress.
+La plateforme n'est pas encore prête pour la production. Victor AI, les workflows complets, les notifications, l'administration de règles, les tests d'isolation et l'hébergement restent à finaliser.
 
-## Backend local setup
+## Backend local
 Python 3.10+.
 
 ```bash
@@ -30,7 +32,7 @@ pip install -e ".[dev]"
 cp .env.example .env
 ```
 
-Set `DJANGO_SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_JWKS_URL`, `SUPABASE_JWT_ISSUER` and a server-side `DATABASE_URL`. Keep database credentials only in backend environment secrets. Never commit a service-role key or database password.
+Configurer `DJANGO_SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_JWKS_URL`, `SUPABASE_JWT_ISSUER` et `DATABASE_URL`. Le compte de base de données et le secret d'ingestion monitoring restent côté serveur uniquement.
 
 ```bash
 cd backend
@@ -39,40 +41,50 @@ python manage.py test
 python manage.py runserver
 ```
 
-API endpoints:
-- `GET /api/v1/health/`
-- `GET /api/v1/me/`
-- `GET /api/v1/organizations/`
-- `GET /api/v1/organizations/{organization_id}/{resource}/`
-- `POST /api/v1/organizations/{organization_id}/projects/`
-
-Supported collection resources: `projects`, `applications`, `incidents`, `service-requests`, `maintenance-plans`, `crm-contacts`, `crm-opportunities`, `monitoring-events`.
-
-All authenticated routes require a valid Supabase access token. Tenant routes perform an explicit `organization_memberships` lookup using the verified token subject. Because the backend's database connection may bypass RLS, this membership check is a mandatory security control for every new tenant-scoped query and mutation.
-
-## Frontend local setup
+## Frontend local
 Node.js 22+.
 
 ```bash
 cd frontend
-cp .env.example .env
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_API_BASE_URL`. Only the Supabase publishable key belongs in browser configuration; never put a secret/service-role key in `VITE_*` variables.
+Configurer :
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (clé publique uniquement)
+- `API_BASE_URL` (URL serveur Django, jamais préfixée NEXT_PUBLIC)
+
+Ne jamais exposer une clé Supabase secret/service-role ou un mot de passe de base de données dans le navigateur ou dans une variable `NEXT_PUBLIC_*`.
+
+## API
+Toutes les routes API sont sous `/api/v1`. Les routes authentifiées nécessitent un bearer token Supabase.
+
+- `GET /health/`
+- `GET /me/`
+- `GET /organizations/`
+- `GET /organizations/{organization_id}/{resource}/`
+- `POST /organizations/{organization_id}/projects/`
+- `POST /monitoring/ingest/` (secret serveur `X-ZirconAI-Ingestion-Key`)
+
+Collections tenant-scoped : `projects`, `applications`, `incidents`, `service-requests`, `maintenance-plans`, `crm-contacts`, `crm-opportunities`, `monitoring-events`, `tasks`, `milestones`, `deliverables`, `decisions`, `approval-requests`, `ai-agent-runs`, `ai-approval-requests`.
+
+Les lectures tenant-scoped vérifient explicitement l'adhésion dans `organization_memberships`. Les données de gouvernance IA sont réservées aux rôles owner, pilot, admin et tech_lead. La création de projet est réservée aux rôles owner, pilot, admin, project_manager et tech_lead.
 
 ## Supabase
-Versioned SQL migrations are under `supabase/migrations/`. Check remote migration history before applying any migration. The intended target is the project ref above; do not substitute another Supabase project.
+Les migrations versionnées sont dans `supabase/migrations/`. Vérifier l'historique distant avant d'appliquer une migration. La cible attendue est le projet ci-dessus.
 
-## Security and production checklist
-- Enable leaked-password protection in Supabase Auth.
-- Configure asymmetric JWT signing (ES256/RS256) and validate the production issuer/JWKS.
-- Store database credentials in backend hosting secrets only.
-- Complete RLS and tenant-isolation integration tests.
-- Provision the first ZirconAI organization and Pilot account through a secure administrator flow; no default password is seeded.
-- Configure hosting, DNS/TLS, backups, logs, metrics and deployment rollback before production.
-- Require explicit human approval for privileged Victor AI actions.
+## Sécurité et production
+- Activer Leaked Password Protection dans Supabase Auth.
+- Configurer le signing JWT asymétrique ES256/RS256.
+- Garder `DATABASE_URL`, `MONITORING_INGESTION_TOKEN` et les secrets fournisseurs côté serveur.
+- Ajouter des tests d'isolation tenant/RLS et de rotation de clés.
+- Provisionner la première organisation ZirconAI et le compte Pilot via un processus administrateur sécurisé.
+- Configurer OVH, DNS/TLS, sauvegardes, observabilité et rollback avant mise en production.
+- Exiger une approbation humaine avant toute action privilégiée de Victor AI.
 
 ## Documentation
-See `docs/API.md`, `docs/DELIVERY-STATUS.md` and the architecture, database, security and deployment documents under `docs/`.
+- `docs/API.md`
+- `docs/DELIVERY-STATUS.md`
+- Documentation architecture, base de données, sécurité et déploiement sous `docs/`.
