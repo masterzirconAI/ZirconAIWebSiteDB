@@ -33,19 +33,23 @@ RESOURCE_CONFIG = {
 }
 
 
+def _db_cursor():
+    return connection.cursor()
+
+
 def _atomic():
     return transaction.atomic()
 
 
 def _query_rows(query, params):
-    with connection.cursor() as cursor:
+    with _db_cursor() as cursor:
         cursor.execute(query, params)
         columns = [column[0] for column in cursor.description]
         return [dict(zip(columns, row)) for row in cursor.fetchall()]
 
 
 def _query_one(query, params):
-    with connection.cursor() as cursor:
+    with _db_cursor() as cursor:
         cursor.execute(query, params)
         return cursor.fetchone()
 
@@ -120,7 +124,7 @@ class OrganizationResourcesView(APIView):
             if len(reason) > 2000:
                 raise ValidationError({"decision_reason": "Maximum length is 2000 characters."})
             with _atomic():
-                with connection.cursor() as cursor:
+                with _db_cursor() as cursor:
                     cursor.execute(
                         "UPDATE public.ai_approval_requests "
                         "SET status = %s, approver_id = %s, decision_reason = %s, decided_at = now() "
@@ -157,7 +161,7 @@ class OrganizationResourcesView(APIView):
         if status not in allowed_statuses:
             raise ValidationError({"status": "Allowed values: open, investigating, mitigating, resolved, closed."})
         with _atomic():
-            with connection.cursor() as cursor:
+            with _db_cursor() as cursor:
                 cursor.execute(
                     "UPDATE public.incidents SET status = %s, "
                     "resolved_at = CASE WHEN %s IN ('resolved', 'closed') THEN COALESCE(resolved_at, now()) ELSE NULL END, "
@@ -214,7 +218,7 @@ class OrganizationResourcesView(APIView):
             if not isinstance(enabled, bool):
                 raise ValidationError({"enabled": "enabled must be a boolean."})
             with _atomic():
-                with connection.cursor() as cursor:
+                with _db_cursor() as cursor:
                     cursor.execute(
                         "INSERT INTO public.alert_rules "
                         "(organization_id, name, resource_type, severity, condition, enabled) "
@@ -249,7 +253,7 @@ class OrganizationResourcesView(APIView):
             raise ValidationError({"lifecycle_stage": "Unsupported lifecycle stage."})
         try:
             with _atomic():
-                with connection.cursor() as cursor:
+                with _db_cursor() as cursor:
                     cursor.execute(
                     "INSERT INTO public.projects "
                     "(organization_id, code, name, description, lifecycle_stage, created_by) "
@@ -315,7 +319,7 @@ def _evaluate_alert_rules(organization_id, event, resource):
         return None
     selected = max(incident_rules, key=lambda rule: SEVERITY_RANK[rule["severity"]])
     incident_title = f'[{selected["name"]}] {event["title"]}'[:240]
-    with connection.cursor() as cursor:
+    with _db_cursor() as cursor:
         cursor.execute(
             "INSERT INTO public.incidents "
             "(organization_id, application_id, monitoring_event_id, title, severity, status, detected_at) "
@@ -394,7 +398,7 @@ class MonitoringEventIngestionView(APIView):
             raise ValidationError({"resource_id": "No enabled monitoring resource matches this organization."})
 
         with _atomic():
-            with connection.cursor() as cursor:
+            with _db_cursor() as cursor:
                 cursor.execute(
                     "INSERT INTO public.monitoring_events "
                     "(organization_id, resource_id, event_type, severity, title, details, source, occurred_at, deduplication_key) "
