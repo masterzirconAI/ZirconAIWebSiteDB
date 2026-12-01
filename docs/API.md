@@ -38,6 +38,7 @@ The AI execution and approval collections are restricted to organization roles `
 - The resource must exist, be enabled and belong to the supplied organization.
 - A per-environment shared connector secret is compared in constant time and must remain server-side. Do not send it to browsers or commit it to Git.
 - A unique partial index on (organization_id, deduplication_key) makes connector retries idempotent when a key is supplied. The resource last-seen timestamp is updated in the same transaction.
+- Enabled alert rules are evaluated against the event resource type and the supported JSONB condition keys: `event_type`, `source`, `title_contains`, `severity_at_least`. The default threshold is the rule severity. A matching `error` or `critical` rule creates an incident and an audit log in the same transaction; `info` and `warning` rules do not create incidents.
 - Returns 201 for a newly inserted event and 200 when a duplicate event is received.
 
 Example payload:
