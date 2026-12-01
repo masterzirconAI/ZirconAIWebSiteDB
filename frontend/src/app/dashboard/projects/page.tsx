@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BriefcaseBusiness, RefreshCw, Search } from "lucide-react";
+import { ArrowLeft, Plus, RefreshCw, Search, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Organization = { id: string; name: string; slug: string; status: string; role: string };
@@ -32,6 +32,11 @@ export default function ProjectsPage() {
   const [status, setStatus] = useState("all");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createBusy, setCreateBusy] = useState(false);
+  const [projectCode, setProjectCode] = useState("");
+  const [projectName, setProjectName] = useState("");
+  const [projectDescription, setProjectDescription] = useState("");
 
   const load = useCallback(async (orgId: string, token: string) => {
     setBusy(true); setError("");
@@ -76,11 +81,33 @@ export default function ProjectsPage() {
     return () => { active = false; };
   }, [router, load]);
 
+  const canCreate = ["owner", "pilot", "admin", "project_manager", "tech_lead"].includes(organizations.find(org => org.id === organizationId)?.role ?? "");
+
   const filtered = useMemo(() => projects.filter(project => {
     const term = query.trim().toLocaleLowerCase();
     const matchesText = !term || [project.name, project.code, project.description ?? ""].some(value => value.toLocaleLowerCase().includes(term));
     return matchesText && (status === "all" || project.status === status);
   }), [projects, query, status]);
+
+  async function submitProject(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!organizationId) return;
+    setCreateBusy(true); setError("");
+    try {
+      const { data: { session } } = await createClient().auth.getSession();
+      if (!session) { router.replace("/login"); return; }
+      const response = await fetch("/api/backend/api/v1/organizations/" + encodeURIComponent(organizationId) + "/projects/", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ code: projectCode, name: projectName, description: projectDescription })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.detail || payload.fields || "Création impossible (" + response.status + ").");
+      setProjects(current => [payload as Project, ...current]);
+      setProjectCode(""); setProjectName(""); setProjectDescription(""); setCreateOpen(false);
+    } catch (e) { setError(e instanceof Error ? e.message : "Création du projet impossible."); }
+    finally { setCreateBusy(false); }
+  }
 
   async function changeOrganization(nextId: string) {
     setOrganizationId(nextId);
