@@ -132,3 +132,53 @@ class MonitoringIngestionTests(SimpleTestCase):
         self.assertNotIn("inserted", response.data)
         self.assertEqual(cursor.execute.call_count, 2)
         alert_mock.assert_called_once()
+
+class AlertEvaluationTests(SimpleTestCase):
+    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api._query_rows")
+    def test_critical_matching_rule_creates_incident_and_audit_entry(self, rules_mock, cursor_mock):
+        rules_mock.return_value = [{
+            "id": "44444444-4444-4444-8444-444444444444",
+            "name": "CPU critical",
+            "resource_type": "server",
+            "severity": "critical",
+            "condition": {"event_type": "cpu_high", "severity_at_least": "error"},
+        }]
+        cursor = cursor_mock.return_value.__enter__.return_value
+        cursor.fetchone.return_value = ("55555555-5555-4555-8555-555555555555",)
+        event = {
+            "id": "66666666-6666-4666-8666-666666666666",
+            "event_type": "cpu_high",
+            "severity": "critical",
+            "title": "CPU utilization exceeded 95%",
+            "source": "agent",
+            "occurred_at": timezone.now(),
+        }
+        from .tenant_api import _evaluate_alert_rules
+        incident_id = _evaluate_alert_rules(
+            "22222222-2222-4222-8222-222222222222",
+            event,
+            {"application_id": None, "resource_type": "server"},
+        )
+        self.assertEqual(incident_id, "55555555-5555-4555-8555-555555555555")
+        self.assertEqual(cursor.execute.call_count, 2)
+
+    @patch("core.tenant_api.connection.cursor")
+    @patch("core.tenant_api._query_rows")
+    def test_rule_does_not_match_event_type(self, rules_mock, cursor_mock):
+        rules_mock.return_value = [{
+            "id": "44444444-4444-4444-8444-444444444444",
+            "name": "CPU critical",
+            "resource_type": "server",
+            "severity": "critical",
+            "condition": {"event_type": "memory_high"},
+        }]
+        from .tenant_api import _evaluate_alert_rules
+        incident_id = _evaluate_alert_rules(
+            "22222222-2222-4222-8222-222222222222",
+            {"id": "event", "event_type": "cpu_high", "severity": "critical",
+             "title": "CPU high", "source": "agent", "occurred_at": timezone.now()},
+            {"application_id": None, "resource_type": "server"},
+        )
+        self.assertIsNone(incident_id)
+        cursor_mock.assert_not_called()
