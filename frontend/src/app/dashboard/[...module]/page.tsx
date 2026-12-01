@@ -31,10 +31,14 @@ export default function ModulePage(){
  const params=useParams<{module:string[]}>();const key=(params.module??[]).join("/");
  const config=modules[key];const router=useRouter();
  const [email,setEmail]=useState("");const [orgId,setOrgId]=useState("");const [orgRole,setOrgRole]=useState("");const [rows,setRows]=useState<Record<string,unknown>[]>([]);
- const [createOpen,setCreateOpen]=useState(false);const [createBusy,setCreateBusy]=useState(false);const [updatingIncidentId,setUpdatingIncidentId]=useState("");const [updatingApprovalId,setUpdatingApprovalId]=useState("");const [decisionReason,setDecisionReason]=useState("");
+ const [createOpen,setCreateOpen]=useState(false);const [createBusy,setCreateBusy]=useState(false);const [updatingIncidentId,setUpdatingIncidentId]=useState("");const [updatingApprovalId,setUpdatingApprovalId]=useState("");const [decisionReason,setDecisionReason]=useState("");const [updatingTaskId,setUpdatingTaskId]=useState("");
  const [ruleName,setRuleName]=useState("");const [ruleResourceType,setRuleResourceType]=useState("server");
  const [ruleSeverity,setRuleSeverity]=useState("critical");const [ruleEventType,setRuleEventType]=useState("");
  const [ruleSource,setRuleSource]=useState("");const [ruleTitleContains,setRuleTitleContains]=useState("");const [ruleMinSeverity,setRuleMinSeverity]=useState("critical");
+ const [projects,setProjects]=useState<{id:string;code:string;name:string}[]>([]);
+ const [taskCreateOpen,setTaskCreateOpen]=useState(false);const [taskProjectId,setTaskProjectId]=useState("");
+ const [taskTitle,setTaskTitle]=useState("");const [taskDescription,setTaskDescription]=useState("");
+ const [taskPriority,setTaskPriority]=useState("medium");const [taskDueAt,setTaskDueAt]=useState("");
  const [busy,setBusy]=useState(true);const [error,setError]=useState("");
  useEffect(()=>{let active=true;(async()=>{try{
    const supabase=createClient();const {data:{session},error:authError}=await supabase.auth.getSession();
@@ -52,6 +56,8 @@ export default function ModulePage(){
  const canManageRules=key==="alert-rules"&&["owner","pilot","admin","tech_lead"].includes(orgRole);
  const canUpdateIncidents=key==="incidents"&&["owner","pilot","admin","tech_lead","support"].includes(orgRole);
  const canDecideAI=key==="ai-approval-requests"&&["owner","pilot","admin","tech_lead"].includes(orgRole);
+ const canManageTasks=key==="tasks"&&["owner","pilot","admin","project_manager","tech_lead"].includes(orgRole);
+ const canUpdateTasks=canManageTasks;
  async function decideAIApproval(approvalId:string,status:"approved"|"rejected"){
   setUpdatingApprovalId(approvalId);setError("");
   try{const {data:{session}}=await createClient().auth.getSession();if(!session){router.replace("/login");return;}
