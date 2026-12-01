@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const ALLOWED_EXACT = new Set(["api/v1/organizations"]);
-const TENANT_RESOURCE = /^api\/v1\/organizations\/[0-9a-f-]{36}\/(projects|applications|incidents|service-requests|maintenance-plans|crm-contacts|crm-opportunities|monitoring-events)$/i;
+const TENANT_RESOURCE = /^api\/v1\/organizations\/[0-9a-f-]{36}\/(projects|applications|incidents|service-requests|maintenance-plans|crm-contacts|crm-opportunities|monitoring-events|tasks|milestones|deliverables|decisions|approval-requests|ai-agent-runs|ai-approval-requests)$/i;
 
 export async function GET(
   request: NextRequest,
