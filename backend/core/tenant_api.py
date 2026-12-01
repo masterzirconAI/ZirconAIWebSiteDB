@@ -103,6 +103,8 @@ class OrganizationResourcesView(APIView):
         return Response({"items": rows, "limit": limit, "offset": offset})
 
     def patch(self, request, organization_id, resource):
+        if not isinstance(request.data, dict):
+            raise ValidationError({"body": "A JSON object is required."})
         if resource != "incidents":
             raise ValidationError({"resource": "Updates are not enabled for this resource."})
         role = require_membership(organization_id, request.user.id)
@@ -141,6 +143,8 @@ class OrganizationResourcesView(APIView):
         return Response(incident)
 
     def post(self, request, organization_id, resource):
+        if not isinstance(request.data, dict):
+            raise ValidationError({"body": "A JSON object is required."})
         if resource == "alert-rules":
             role = require_membership(organization_id, request.user.id, write=True)
             if role not in {"owner", "pilot", "admin", "tech_lead"}:
@@ -153,7 +157,9 @@ class OrganizationResourcesView(APIView):
             allowed_resource_types = {"server", "vm", "container", "database", "api", "application", "network", "other"}
             if not name or len(name) > 160:
                 raise ValidationError({"name": "name is required (max 160 characters)."})
-            if resource_type is not None and resource_type not in allowed_resource_types:
+            if resource_type is not None and (
+                not isinstance(resource_type, str) or resource_type not in allowed_resource_types
+            ):
                 raise ValidationError({"resource_type": "Unsupported monitoring resource type."})
             if severity not in {"info", "warning", "error", "critical"}:
                 raise ValidationError({"severity": "Allowed values: info, warning, error, critical."})
@@ -297,6 +303,8 @@ class MonitoringEventIngestionView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        if not isinstance(request.data, dict):
+            raise ValidationError({"body": "A JSON object is required."})
         expected = settings.MONITORING_INGESTION_TOKEN
         supplied = request.headers.get("X-ZirconAI-Ingestion-Key", "")
         if not expected:
