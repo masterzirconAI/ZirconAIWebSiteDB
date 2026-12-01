@@ -14,6 +14,13 @@ RESOURCE_CONFIG = {
     "crm-contacts": ("crm_contacts", "id, company_name, first_name, last_name, email, phone, lifecycle_status, source, created_at, updated_at", "created_at"),
     "crm-opportunities": ("crm_opportunities", "id, contact_id, name, stage, amount, currency, expected_close_date, created_at, updated_at", "created_at"),
     "monitoring-events": ("monitoring_events", "id, resource_id, event_type, severity, title, details, source, occurred_at, received_at", "received_at"),
+    "tasks": ("project_tasks", "id, project_id, milestone_id, title, description, status, priority, assigned_to, due_at, created_at, updated_at", "created_at"),
+    "milestones": ("project_milestones", "id, project_id, name, description, due_date, status, created_at, updated_at", "created_at"),
+    "deliverables": ("project_deliverables", "id, project_id, title, deliverable_type, status, storage_path, version, approved_by, approved_at, created_at", "created_at"),
+    "decisions": ("project_decisions", "id, project_id, title, decision, rationale, decided_by, decided_at", "decided_at"),
+    "approval-requests": ("approval_requests", "id, project_id, requested_by, approver_id, action_type, payload, status, reason, decided_at, created_at", "created_at"),
+    "ai-agent-runs": ("ai_agent_runs", "id, project_id, agent_name, provider, model, task_type, input_summary, output_summary, status, tokens_input, tokens_output, cost_amount, cost_currency, started_at, completed_at, created_at", "created_at"),
+    "ai-approval-requests": ("ai_approval_requests", "id, agent_run_id, requested_by, approver_id, operation, proposed_action, status, decision_reason, decided_at, created_at", "created_at"),
 }
 
 
