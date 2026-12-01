@@ -31,6 +31,13 @@ List endpoints accept `limit` (1–100, default 50) and `offset` (default 0). Re
 
 The AI execution and approval collections are restricted to organization roles `owner`, `pilot`, `admin` and `tech_lead`. Other members receive HTTP 403. These endpoints are read-only; they do not execute or approve proposed actions.
 
+## Incident lifecycle
+- `PATCH /organizations/{organization_id}/incidents/`
+- JSON: `{"incident_id":"<uuid>","status":"investigating"}`.
+- Allowed statuses: `open`, `investigating`, `mitigating`, `resolved`, `closed`.
+- Allowed roles: `owner`, `pilot`, `admin`, `tech_lead`, `support`.
+- The status transition and audit log are committed in one transaction. Resolving/closing sets `resolved_at`; reopening clears it.
+
 ## Alert rules
 - `POST /organizations/{organization_id}/alert-rules/`
 - Allowed roles: `owner`, `pilot`, `admin`, `tech_lead`.
