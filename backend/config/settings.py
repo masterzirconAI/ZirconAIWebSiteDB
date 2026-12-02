@@ -96,8 +96,8 @@ if not DEBUG:
 # Victor AI provider/router configuration. Secrets remain backend-only.
 VICTOR_AI_BASE_URL = env("VICTOR_AI_BASE_URL", default="https://openrouter.ai/api/v1").rstrip("/")
 VICTOR_AI_API_KEY = env("VICTOR_AI_API_KEY", default="")
-VICTOR_AI_MODEL = env("VICTOR_AI_MODEL", default="qwen/qwen3.8-27b:free")
+VICTOR_AI_MODEL = env("VICTOR_AI_MODEL", default="openrouter/free")
 VICTOR_AI_FALLBACK_MODELS = env.list(
     "VICTOR_AI_FALLBACK_MODELS",
-    default=["openrouter/free"],
+    default=[],
 )
