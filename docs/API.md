@@ -99,3 +99,12 @@ The Next.js API proxy exposes only the allow-listed GET collection routes and th
 
 ## Current limitations
 The current API tranche is read-only for all collections except project creation. Application writes, CRM mutations, task status transitions, milestone updates, deliverable approvals, monitoring ingestion, alert evaluation, and support ticket transitions are not yet exposed. Configure asymmetric JWT signing in Supabase Auth and keep all database credentials in server-side environment secrets only.
+
+## Victor AI chat
+- `POST /organizations/{organization_id}/victor/chat/`
+- Requires a valid Supabase access token and active organization membership.
+- JSON: `{"messages":[{"role":"user","content":"..."}]}`; accepts up to 20 user/assistant messages, with 8,000 characters maximum per message. The last message must be from the user; clients cannot supply system/developer roles.
+- The backend sends the conversation to an OpenAI-compatible model router at `{VICTOR_AI_BASE_URL}/chat/completions`, using server-only `VICTOR_AI_API_KEY` and `VICTOR_AI_MODEL`. Provider credentials are never sent to the browser.
+- Missing provider configuration returns 503; upstream failures return a generic 502 without leaking provider response bodies.
+- Victor is an advisory assistant. This chat endpoint does not expose tools, tenant database queries, or action execution. Any operational proposal must use the separate audited human-approval workflow.
+- Configure these three variables in the backend deployment environment. Never prefix them with `NEXT_PUBLIC_`.
