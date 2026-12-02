@@ -62,7 +62,7 @@ class VictorChatView(APIView):
         # Fail closed: never let a misconfiguration route this free connector to a paid model.
         if urlparse(base_url).hostname == "openrouter.ai":
             free_models = [model, *fallbacks]
-            if any(not isinstance(item, str) or not item.endswith(":free") for item in free_models):
+            if any(not isinstance(item, str) or not (item.endswith(":free") or item == "openrouter/free") for item in free_models):
                 return Response(
                     {"detail": "Victor's OpenRouter configuration accepts only model IDs ending in :free."},
                     status=503,
