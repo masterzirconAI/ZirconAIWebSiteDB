@@ -99,5 +99,5 @@ VICTOR_AI_API_KEY = env("VICTOR_AI_API_KEY", default="")
 VICTOR_AI_MODEL = env("VICTOR_AI_MODEL", default="qwen/qwen3.8-27b:free")
 VICTOR_AI_FALLBACK_MODELS = env.list(
     "VICTOR_AI_FALLBACK_MODELS",
-    default=["qwen/qwen3-32b:free", "qwen/qwen3-14b:free"],
+    default=["openrouter/free"],
 )
