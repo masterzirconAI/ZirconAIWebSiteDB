@@ -34,6 +34,7 @@ class VictorChatTests(SimpleTestCase):
         VICTOR_AI_BASE_URL="https://router.example.test/v1",
         VICTOR_AI_API_KEY="test-secret",
         VICTOR_AI_MODEL="router/model-test",
+        VICTOR_AI_FALLBACK_MODELS=["router/model-fallback"],
     )
     @patch("core.victor.urlopen")
     @patch("core.victor.require_membership")
@@ -53,6 +54,7 @@ class VictorChatTests(SimpleTestCase):
         self.assertEqual(request.full_url, "https://router.example.test/v1/chat/completions")
         self.assertEqual(request.get_header("Authorization"), "Bearer test-secret")
         self.assertEqual(json.loads(request.data)["model"], "router/model-test")
+        self.assertEqual(json.loads(request.data)["models"], ["router/model-fallback"])
         membership.assert_called_once()
 
     @patch("core.victor.require_membership")
