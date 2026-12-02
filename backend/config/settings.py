@@ -92,3 +92,8 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# Victor AI provider/router configuration. Secrets remain backend-only.
+VICTOR_AI_BASE_URL = env("VICTOR_AI_BASE_URL", default="").rstrip("/")
+VICTOR_AI_API_KEY = env("VICTOR_AI_API_KEY", default="")
+VICTOR_AI_MODEL = env("VICTOR_AI_MODEL", default="")
