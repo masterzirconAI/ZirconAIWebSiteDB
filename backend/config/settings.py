@@ -81,7 +81,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "120/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "120/min", "victor_chat": "40/day"},
 }
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
@@ -94,6 +94,10 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
 
 # Victor AI provider/router configuration. Secrets remain backend-only.
-VICTOR_AI_BASE_URL = env("VICTOR_AI_BASE_URL", default="").rstrip("/")
+VICTOR_AI_BASE_URL = env("VICTOR_AI_BASE_URL", default="https://openrouter.ai/api/v1").rstrip("/")
 VICTOR_AI_API_KEY = env("VICTOR_AI_API_KEY", default="")
-VICTOR_AI_MODEL = env("VICTOR_AI_MODEL", default="")
+VICTOR_AI_MODEL = env("VICTOR_AI_MODEL", default="qwen/qwen3.8-27b:free")
+VICTOR_AI_FALLBACK_MODELS = env.list(
+    "VICTOR_AI_FALLBACK_MODELS",
+    default=["qwen/qwen3-32b:free", "qwen/qwen3-14b:free"],
+)
