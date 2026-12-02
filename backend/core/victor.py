@@ -24,10 +24,16 @@ class VictorChatThrottle(SimpleRateThrottle):
         return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
+class VictorChatMinuteThrottle(VictorChatThrottle):
+    """Protect the free model router from short bursts."""
+
+    scope = "victor_chat_minute"
+
+
 class VictorChatView(APIView):
     """Tenant-scoped Victor chat using a free-only OpenRouter model chain."""
 
-    throttle_classes = [VictorChatThrottle]
+    throttle_classes = [VictorChatThrottle, VictorChatMinuteThrottle]
 
     def post(self, request, organization_id):
         require_membership(organization_id, request.user.id)
