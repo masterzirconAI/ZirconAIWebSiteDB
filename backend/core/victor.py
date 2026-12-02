@@ -13,14 +13,14 @@ from .tenant_api import require_membership
 
 
 class VictorChatThrottle(SimpleRateThrottle):
-    """Keep the app below the free provider's shared daily request allowance."""
+    """Keep the shared free-provider key below its daily request allowance."""
 
     scope = "victor_chat"
 
     def get_cache_key(self, request, view):
         if not request.user or not request.user.is_authenticated:
             return None
-        ident = f"{request.user.pk}:{view.kwargs.get('organization_id', '')}"
+        ident = "openrouter-free-shared-key"
         return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
@@ -55,7 +55,7 @@ class VictorChatView(APIView):
 
         if not base_url or not api_key or not model:
             return Response(
-                {"detail": "Victor AI needs an OpenRouter API key. Configure VICTOR_AI_API_KEY on the backend; the default Qwen models are free."},
+                {"detail": "Victor needs a free OpenRouter API key. Configure VICTOR_AI_API_KEY on the backend. The default openrouter/free router selects only a free model."},
                 status=503,
             )
 
@@ -64,7 +64,7 @@ class VictorChatView(APIView):
             free_models = [model, *fallbacks]
             if any(not isinstance(item, str) or not (item.endswith(":free") or item == "openrouter/free") for item in free_models):
                 return Response(
-                    {"detail": "Victor's OpenRouter configuration accepts only model IDs ending in :free."},
+                    {"detail": "Victor's OpenRouter configuration accepts only :free model IDs or openrouter/free."},
                     status=503,
                 )
 
