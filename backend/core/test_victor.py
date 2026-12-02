@@ -37,7 +37,7 @@ class VictorChatTests(SimpleTestCase):
     )
     @patch("core.victor.urlopen")
     @patch("core.victor.require_membership")
-    def test_chat_calls_provider_and_returns_answer(self, membership, urlopen_mock):
+    def test_chat_calls_provider_and_returns_answer(self, urlopen_mock, membership):
         upstream = MagicMock()
         upstream.__enter__.return_value.read.return_value = json.dumps({
             "choices": [{"message": {"content": "Bonjour, je suis Victor."}}],
