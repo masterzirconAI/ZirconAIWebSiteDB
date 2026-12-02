@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const ALLOWED_EXACT = new Set(["api/v1/organizations"]);\nconst VICTOR_CHAT = /^api\\/v1\\/organizations\\/[0-9a-f-]{36}\\/victor\\/chat$/i;
+const ALLOWED_EXACT = new Set(["api/v1/organizations"]);
 const TENANT_RESOURCE = /^api\/v1\/organizations\/[0-9a-f-]{36}\/(projects|applications|incidents|service-requests|maintenance-plans|crm-contacts|crm-opportunities|monitoring-events|tasks|milestones|deliverables|decisions|approval-requests|ai-agent-runs|ai-approval-requests|alert-rules)$/i;
+const VICTOR_CHAT = /^api\/v1\/organizations\/[0-9a-f-]{36}\/victor\/chat$/i;
 
 async function proxy(
   request: NextRequest,
@@ -10,8 +11,14 @@ async function proxy(
 ) {
   const { path } = await context.params;
   const endpoint = path.join("/").replace(/\/$/, "");
-  const isVictorChat = VICTOR_CHAT.test(endpoint);\n  const isAllowed = ALLOWED_EXACT.has(endpoint) || TENANT_RESOURCE.test(endpoint) || isVictorChat;
-  if (!isAllowed || (isVictorChat && method !== "POST") || (method === "POST" && !isVictorChat && !endpoint.endsWith("/projects") && !endpoint.endsWith("/alert-rules") && !endpoint.endsWith("/tasks")) || (method === "PATCH" && !endpoint.endsWith("/incidents") && !endpoint.endsWith("/ai-approval-requests") && !endpoint.endsWith("/tasks"))) {
+  const isVictorChat = VICTOR_CHAT.test(endpoint);
+  const isAllowed = ALLOWED_EXACT.has(endpoint) || TENANT_RESOURCE.test(endpoint) || isVictorChat;
+  const allowedWrite = method === "POST"
+    ? isVictorChat || endpoint.endsWith("/projects") || endpoint.endsWith("/alert-rules") || endpoint.endsWith("/tasks")
+    : method === "PATCH"
+      ? endpoint.endsWith("/incidents") || endpoint.endsWith("/ai-approval-requests") || endpoint.endsWith("/tasks")
+      : true;
+  if (!isAllowed || !allowedWrite || (isVictorChat && method !== "POST")) {
     return NextResponse.json({ detail: "Endpoint not allowed." }, { status: 404 });
   }
 
@@ -52,7 +59,9 @@ async function proxy(
 export async function GET(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   return proxy(request, context, "GET");
 }
-
 export async function POST(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   return proxy(request, context, "POST");
+}
+export async function PATCH(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, context, "PATCH");
 }
