@@ -1,17 +1,33 @@
 import json
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from django.conf import settings
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
+from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
 from .tenant_api import require_membership
 
 
+class VictorChatThrottle(SimpleRateThrottle):
+    """Keep the app below the free provider's shared daily request allowance."""
+
+    scope = "victor_chat"
+
+    def get_cache_key(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return None
+        ident = f"{request.user.pk}:{view.kwargs.get('organization_id', '')}"
+        return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
 class VictorChatView(APIView):
-    """Tenant-scoped Victor chat using a server-configured OpenAI-compatible router."""
+    """Tenant-scoped Victor chat using a free-only OpenRouter model chain."""
+
+    throttle_classes = [VictorChatThrottle]
 
     def post(self, request, organization_id):
         require_membership(organization_id, request.user.id)
@@ -35,14 +51,26 @@ class VictorChatView(APIView):
         base_url = settings.VICTOR_AI_BASE_URL.rstrip("/")
         api_key = settings.VICTOR_AI_API_KEY
         model = settings.VICTOR_AI_MODEL
+        fallbacks = list(getattr(settings, "VICTOR_AI_FALLBACK_MODELS", []))
+
         if not base_url or not api_key or not model:
             return Response(
-                {"detail": "Victor AI is not configured. Set VICTOR_AI_BASE_URL, VICTOR_AI_API_KEY and VICTOR_AI_MODEL on the backend."},
+                {"detail": "Victor AI needs an OpenRouter API key. Configure VICTOR_AI_API_KEY on the backend; the default Qwen models are free."},
                 status=503,
             )
 
+        # Fail closed: never let a misconfiguration route this free connector to a paid model.
+        if urlparse(base_url).hostname == "openrouter.ai":
+            free_models = [model, *fallbacks]
+            if any(not isinstance(item, str) or not item.endswith(":free") for item in free_models):
+                return Response(
+                    {"detail": "Victor's OpenRouter configuration accepts only model IDs ending in :free."},
+                    status=503,
+                )
+
         payload = {
             "model": model,
+            "models": fallbacks,
             "messages": [
                 {
                     "role": "system",
@@ -67,16 +95,16 @@ class VictorChatView(APIView):
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                "HTTP-Referer": "https://zirconai.fr",
+                "X-Title": "ZirconAI Victor",
             },
             method="POST",
         )
         try:
             with urlopen(upstream_request, timeout=45) as upstream:
                 result = json.loads(upstream.read(2_000_000).decode("utf-8"))
-        except HTTPError as exc:
-            # Never return upstream response bodies; they can contain provider diagnostics.
-            status = 502 if exc.code >= 500 else 502
-            return Response({"detail": "Victor's AI provider rejected or failed the request."}, status=status)
+        except HTTPError:
+            return Response({"detail": "Victor's free AI provider is busy or unavailable. Please retry later."}, status=502)
         except (URLError, TimeoutError, OSError, ValueError):
             return Response({"detail": "Victor's AI provider is currently unreachable."}, status=502)
 
@@ -90,6 +118,6 @@ class VictorChatView(APIView):
         usage = result.get("usage") if isinstance(result, dict) else None
         return Response({
             "message": {"role": "assistant", "content": answer.strip()},
-            "model": model,
+            "model": result.get("model", model) if isinstance(result, dict) else model,
             "usage": usage if isinstance(usage, dict) else None,
         })
