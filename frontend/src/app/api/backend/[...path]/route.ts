@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const ALLOWED_EXACT = new Set(["api/v1/organizations"]);
+const ALLOWED_EXACT = new Set(["api/v1/organizations"]);\nconst VICTOR_CHAT = /^api\\/v1\\/organizations\\/[0-9a-f-]{36}\\/victor\\/chat$/i;
 const TENANT_RESOURCE = /^api\/v1\/organizations\/[0-9a-f-]{36}\/(projects|applications|incidents|service-requests|maintenance-plans|crm-contacts|crm-opportunities|monitoring-events|tasks|milestones|deliverables|decisions|approval-requests|ai-agent-runs|ai-approval-requests|alert-rules)$/i;
 
 async function proxy(
@@ -10,8 +10,8 @@ async function proxy(
 ) {
   const { path } = await context.params;
   const endpoint = path.join("/").replace(/\/$/, "");
-  const isAllowed = ALLOWED_EXACT.has(endpoint) || TENANT_RESOURCE.test(endpoint);
-  if (!isAllowed || (method === "POST" && !endpoint.endsWith("/projects") && !endpoint.endsWith("/alert-rules") && !endpoint.endsWith("/tasks")) || (method === "PATCH" && !endpoint.endsWith("/incidents") && !endpoint.endsWith("/ai-approval-requests") && !endpoint.endsWith("/tasks"))) {
+  const isVictorChat = VICTOR_CHAT.test(endpoint);\n  const isAllowed = ALLOWED_EXACT.has(endpoint) || TENANT_RESOURCE.test(endpoint) || isVictorChat;
+  if (!isAllowed || (isVictorChat && method !== "POST") || (method === "POST" && !isVictorChat && !endpoint.endsWith("/projects") && !endpoint.endsWith("/alert-rules") && !endpoint.endsWith("/tasks")) || (method === "PATCH" && !endpoint.endsWith("/incidents") && !endpoint.endsWith("/ai-approval-requests") && !endpoint.endsWith("/tasks"))) {
     return NextResponse.json({ detail: "Endpoint not allowed." }, { status: 404 });
   }
 
