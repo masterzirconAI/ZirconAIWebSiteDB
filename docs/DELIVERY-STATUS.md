@@ -26,6 +26,9 @@
 - Role-gated project, task and alert-rule creation forms, plus task status controls.
 - Incident status controls for support and privileged roles.
 - Human approve/reject queue for pending Victor AI proposals.
+- Client portal Victor chat page with tenant-scoped Django API, authenticated Next.js proxy, and server-side OpenAI-compatible model-router adapter.
+- Victor provider configuration is backend-only (`VICTOR_AI_BASE_URL`, `VICTOR_AI_API_KEY`, `VICTOR_AI_MODEL`); missing configuration is reported as HTTP 503 rather than silently faking an answer.
+- Victor chat is advisory-only: no database retrieval, tool execution, or direct action execution is exposed by this first provider adapter; proposed operations remain subject to the separate human-approval workflow.
 - Next.js API proxy allow-lists collection reads, project/alert-rule creation, incident status updates and AI approval decisions. It forwards the caller's bearer token and holds no database secret.
 
 ## Deployment preparation
@@ -47,12 +50,12 @@
 - Provision and rotate the monitoring connector secret in backend hosting; per-resource credential management is future hardening.
 - Notification delivery, background workers, event retention and alert escalation schedules.
 - Remaining lifecycle CRUD: task assignment/due-date edits, milestone/deliverable/decision management, CRM, service requests and maintenance workflows.
-- Victor model provider adapters, model routing, tool permissions, cost controls and actual approved-action execution.
+- HIF-native multi-provider orchestration, model routing/failover policy, tool permissions, cost controls and actual approved-action execution. Current Victor adapter supports one configured OpenAI-compatible router endpoint only.
 - Execute `provision_pilot` after creating and confirming the first Supabase Auth user; finish the Pilot Control Center UI and tenant self-service onboarding.
 - Automated tenant-isolation/RLS integration tests, JWT key-rotation tests and browser end-to-end tests.
 - Enable leaked-password protection in Supabase Auth.
 - Configure OVH VPS, DNS/TLS, backups, logs, metrics, monitoring and rollback.
-- Review and merge PR #7 only after container CI succeeds.
+- Run the full PR CI after the Victor additions, review the results and merge PR #7 only after all checks pass.
 
 ## Production status
 The schema, initial backend, Control Center and deployment packaging are implemented, but the platform is not yet production-ready and has not been deployed to OVH or exposed to live users.
