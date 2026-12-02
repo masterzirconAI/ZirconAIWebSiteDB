@@ -81,7 +81,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "120/min", "victor_chat": "40/day"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "120/min", "victor_chat": "40/day", "victor_chat_minute": "15/min"},
 }
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
