@@ -1,42 +1,26 @@
-# ZirconAI Frontend
+# ZirconAI Control Center — Next.js
 
-Next.js 15 App Router frontend for ZirconAI. Supabase Auth manages browser/server sessions. The dashboard calls Django through a same-origin Next.js route handler; Django forwards the user's verified JWT to Supabase/PostgREST, where RLS remains authoritative.
+Next.js 15 application using Supabase Auth and the Django tenant API.
 
-## Local setup
+## Local development
+
+1. Copy `.env.example` to `.env.local`.
+2. Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from Supabase project settings. The publishable key is public; never place a Supabase secret/service-role key in a `NEXT_PUBLIC_*` variable.
+3. Configure `API_BASE_URL` with the server-side Django API base URL.
+4. Install and run:
 
 ```bash
-cd frontend
 npm install
-cp .env.example .env.local
 npm run dev
 ```
 
-Set:
-- `NEXT_PUBLIC_SUPABASE_URL=https://unygwjayhkutkuciethp.supabase.co`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the project's publishable key (never use a secret/service-role key)
-- `API_BASE_URL` = Django API URL, e.g. `http://127.0.0.1:8000` (server-side only)
-
-Open http://localhost:3000.
-
-## Routes
-
-- `/` public landing page
-- `/login` Supabase email/password login
-- `/signup` Supabase account registration
-- `/dashboard` authenticated dashboard; fetches organizations and read-only tenant collections through a same-origin Next.js proxy to Django
-- `/dashboard/pilot` read-only platform control center; requires an enabled platform Pilot registry entry verified by Django
-
-## Vercel
-
-Create a separate Vercel project for this frontend:
-- Root Directory: `frontend`
-- Framework: Next.js
-- Production branch: merge the reviewed frontend branch into the chosen production branch first
-- Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `API_BASE_URL` to Preview and Production environments
-- Deploy Preview first and verify sign-up, login, dashboard and sign-out
-
-The Next.js proxy avoids browser CORS calls to Django. Do not expose `SUPABASE_SECRET_KEY`, `service_role`, database passwords, or Django secrets in `NEXT_PUBLIC_*` variables.
-
 ## Current scope
 
-This initial frontend is an authenticated foundation with a landing page, account creation/login, organization overview and read-only module counters. It does not yet implement CRUD screens, invitation workflows, billing, AI provider integrations, or admin management.
+- Supabase email/password sign-in and sign-up.
+- Authenticated dashboard and organization discovery.
+- Tenant-scoped views for projects, applications, incidents, service requests, tasks, milestones, deliverables, decisions, CRM, monitoring, maintenance and governed AI operations.
+- Role-gated project creation.
+- Role-gated alert-rule creation for owner, pilot, admin and tech_lead roles.
+- Next.js API proxy with an allow-list; caller access tokens are forwarded to Django.
+
+The Django API remains the authorization boundary. The browser never decides tenant permissions and never receives database or monitoring-ingestion credentials. Account creation, organization membership and Pilot provisioning remain administrator-controlled.

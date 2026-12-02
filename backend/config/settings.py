@@ -19,6 +19,7 @@ CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 SUPABASE_URL = env("SUPABASE_URL", default="").rstrip("/")
 SUPABASE_PUBLISHABLE_KEY = env("SUPABASE_PUBLISHABLE_KEY", default="")
 SUPABASE_SECRET_KEY = env("SUPABASE_SECRET_KEY", default="")  # Server-side only; never expose to frontend.
+MONITORING_INGESTION_TOKEN = env("MONITORING_INGESTION_TOKEN", default="")  # Connector-to-API shared secret; server-side only.
 SUPABASE_JWKS_URL = env("SUPABASE_JWKS_URL", default=f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json" if SUPABASE_URL else "")
 SUPABASE_JWT_ISSUER = env("SUPABASE_JWT_ISSUER", default=f"{SUPABASE_URL}/auth/v1" if SUPABASE_URL else "")
 
@@ -80,7 +81,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "120/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "120/min", "victor_chat": "40/day", "victor_chat_minute": "15/min"},
 }
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
@@ -91,3 +92,12 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# Victor AI provider/router configuration. Secrets remain backend-only.
+VICTOR_AI_BASE_URL = env("VICTOR_AI_BASE_URL", default="https://openrouter.ai/api/v1").rstrip("/")
+VICTOR_AI_API_KEY = env("VICTOR_AI_API_KEY", default="")
+VICTOR_AI_MODEL = env("VICTOR_AI_MODEL", default="openrouter/free")
+VICTOR_AI_FALLBACK_MODELS = env.list(
+    "VICTOR_AI_FALLBACK_MODELS",
+    default=[],
+)

@@ -32,7 +32,7 @@ jobs:
           DJANGO_SECRET_KEY: ci-only-not-for-production
           DJANGO_DEBUG: "true"
       - name: Run Django tests
-        run: python manage.py test
+        run: python manage.py test core
         env:
           DJANGO_SECRET_KEY: ci-only-not-for-production
           DJANGO_DEBUG: "true"

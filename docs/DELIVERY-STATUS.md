@@ -1,45 +1,61 @@
-# ZirconAI Delivery Status
+# Delivery Status
 
-## Integrated on main
+## Delivered and applied to Supabase
+- Target project `unygwjayhkutkuciethp` active in eu-west-1.
+- Core tenant, delivery, CRM, support, maintenance, monitoring and governed-AI schema.
+- RLS enabled, anonymous access revoked and authenticated direct SQL grants read-only.
+- Foreign-key index hardening and platform-pilot registry RLS/index hardening.
+- Monitoring event deduplication index applied: unique per organization when a connector supplies a deduplication key.
+- Latest Supabase Security Advisor: one remaining warning — leaked-password protection disabled in Supabase Auth.
+- Latest Performance Advisor: no missing foreign-key index warnings; unused-index notices are informational on the empty/new schema.
 
-- Supabase project `unygwjayhkutkuciethp` is active in `eu-west-1`.
-- Core multi-tenant schema and delivery/CRM/AI tables are deployed; 20 public tables have RLS enabled.
-- Seven migrations are recorded in Supabase, including the platform Pilot registry.
-- Django foundation, Supabase JWKS JWT authentication, authenticated identity, organization listing and eight read-only tenant collection endpoints are integrated.
-- Guarded organization bootstrap and organization membership management Django commands are integrated. They are dry-run by default and require explicit confirmation to mutate data.
-- Platform Pilot API and separate `platform_pilots` registry are integrated.
-- Pilot registry migration `20261130201700_zirconai_platform_pilot_registry` is applied to Supabase.
-- Registry security was checked: RLS enabled; `anon` and `authenticated` have no SELECT privilege.
-- Initial Pilot account `yassine.elhif@zirconai.fr` is provisioned and its enabled registry row was verified against the confirmed Supabase Auth user.
-- Next.js 15 frontend is integrated: landing page, Supabase sign-up/sign-in, protected dashboard, organization overview, read-only module pages and authenticated same-origin Django proxy.
-- Read-only Pilot Control Center is integrated at `/dashboard/pilot`.
-- Frontend CI passed TypeScript validation and Next.js production build on the rebased PR code. Backend CI passed Python 3.10, 3.11, 3.12 and 3.13 matrix checks on the PR code.
+## Backend delivered
+- Supabase asymmetric JWT verification, health and identity endpoints.
+- Organization discovery and tenant-scoped read APIs for projects, applications, incidents, service requests, maintenance, CRM, monitoring, tasks, milestones, deliverables, decisions, approval requests, alert rules and governed AI operations.
+- Project and task creation, task status/priority updates and alert-rule creation are role-gated and transactionally audited.
+- Monitoring connector ingestion is protected by a server-side shared secret, validates organization/resource ownership, supports idempotent retries and updates resource last-seen.
+- Alert-rule evaluation supports event_type, source, title_contains and severity_at_least. Matching error/critical rules create incidents and audit entries in the same transaction.
+- Incident lifecycle transitions (open, investigating, mitigating, resolved, closed) are role-gated and transactionally audited.
+- Human approval/rejection of pending Victor AI proposals is restricted to owner, pilot, admin and tech_lead roles; decisions are audited and never execute the proposed action.
+- Secure `provision_pilot` Django management command validates an existing email-confirmed Supabase Auth user and provisions the initial organization owner and Pilot registry without setting a password.
 
-## Still required before production
+## Frontend delivered
+- Next.js application aligned with the existing mainline frontend.
+- Supabase sign-in/sign-up and authenticated dashboard.
+- Tenant-aware views for project lifecycle, CRM, monitoring, service, maintenance, alert rules and AI governance data.
+- Role-gated project, task and alert-rule creation forms, plus task status controls.
+- Incident status controls for support and privileged roles.
+- Human approve/reject queue for pending Victor AI proposals.
+- Client portal Victor chat page with tenant-scoped Django API, authenticated Next.js proxy, and server-side OpenAI-compatible model-router adapter.
+- Victor provider configuration is backend-only (`VICTOR_AI_BASE_URL`, `VICTOR_AI_API_KEY`, `VICTOR_AI_MODEL`); missing configuration is reported as HTTP 503 rather than silently faking an answer.
+- Victor chat is advisory-only: no database retrieval, tool execution, or direct action execution is exposed by this first provider adapter; proposed operations remain subject to the separate human-approval workflow.
+- Next.js API proxy allow-lists tenant collection reads, project/task/rule creation, task and incident updates, Victor approval decisions, and the organization-scoped Victor chat route. It forwards the caller's bearer token and holds no database secret.
 
-- Validate a real browser session for the provisioned Pilot and confirm `/api/v1/platform/pilot/overview/` succeeds through the Next.js proxy.
-- Provision the first organization and Owner through the guarded bootstrap procedure, after validating the workflow and target data.
-- Build and test browser/API workflows for organization lifecycle, membership invitations, role changes and revocations. Membership management currently exists as server-side management commands, not public REST endpoints.
-- Build write APIs and CRUD screens for projects, applications, CRM, support, monitoring and maintenance. Current collection APIs remain read-only.
-- Add monitoring ingestion, alert evaluation, background workers and event deduplication.
-- Add Victor AI provider adapters, tool permissions, cost controls and human approval execution.
-- Add automated RLS policy tests and full end-to-end integration tests using controlled test accounts.
-- Add a dependency lockfile and run repeatable clean-install builds.
-- Configure production secrets, SMTP/redirect allowlists, backups, observability and deployment pipeline.
-- Perform security review and production acceptance tests.
-- Rotate the Supabase secret key that was inadvertently shared in a chat and update only the server-side secret store; never expose it to frontend code or Git.
+## Deployment preparation
+- Backend Docker image with Gunicorn, non-root runtime user, static collection and healthcheck.
+- Next.js standalone Docker image.
+- Docker Compose stack keeps Django internal and binds Next.js only to localhost.
+- Nginx reverse-proxy template for `platform.zirconai.fr`.
+- OVH VPS deployment guide and environment template created.
+- No VPS, DNS record, TLS certificate or production secret has been configured from this session.
 
-## Hosting and deployment
+## CI / verification
+- Backend: 15 Django tests passed; Django system check passed.
+- Cross-version backend CI: system checks and tests passed on Python 3.10, 3.11, 3.12 and 3.13.
+- Frontend CI: TypeScript check and Next.js production build passed.
+- Container CI: Compose configuration validation and both image builds passed on the earlier deployment-package revision; a fresh build for the task-management changes is queued.
+- Supabase EXPLAIN confirmed monitoring event upsert uses the intended partial unique index.
 
-- Hosting/deployment remains intentionally deferred. Vercel has not been configured or deployed.
-- The backend also has an OVH Cloud Web runbook and entry point, but actual OVH runtime, DNS/TLS, environment variables and SSH installation are not configured.
-- Do not point production domains or change OVH DNS until the selected hosting architecture is approved and tested.
+## Remaining before production
+- Provision and rotate the monitoring connector secret in backend hosting; per-resource credential management is future hardening.
+- Notification delivery, background workers, event retention and alert escalation schedules.
+- Remaining lifecycle CRUD: task assignment/due-date edits, milestone/deliverable/decision management, CRM, service requests and maintenance workflows.
+- HIF-native multi-provider orchestration, model routing/failover policy, tool permissions, cost controls and actual approved-action execution. Current Victor adapter supports one configured OpenAI-compatible router endpoint only.
+- Execute `provision_pilot` after creating and confirming the first Supabase Auth user; finish the Pilot Control Center UI and tenant self-service onboarding.
+- Automated tenant-isolation/RLS integration tests, JWT key-rotation tests and browser end-to-end tests.
+- Enable leaked-password protection in Supabase Auth.
+- Configure OVH VPS, DNS/TLS, backups, logs, metrics, monitoring and rollback.
+- Run the full PR CI after the Victor additions, review the results and merge PR #7 only after all checks pass.
 
-## Security boundaries
-
-- No Supabase secret/service-role key is stored in Git or exposed to the frontend.
-- Django validates Supabase JWT signatures against the project's JWKS endpoint and checks issuer/audience.
-- Tenant data requests forward the verified user's JWT to PostgREST so RLS remains authoritative.
-- Platform Pilot authorization is checked server-side against `platform_pilots`; JWT user-editable metadata is not trusted.
-- The Pilot Control Center is read-only. One initial Platform Pilot account is provisioned; real browser/API access still requires end-to-end validation.
-- No production organization, Owner, invitation or membership has been created.
+## Production status
+The schema, initial backend, Control Center and deployment packaging are implemented, but the platform is not yet production-ready and has not been deployed to OVH or exposed to live users.

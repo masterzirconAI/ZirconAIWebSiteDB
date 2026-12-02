@@ -1,0 +1,64 @@
+name: Container CI
+
+on:
+  push:
+    branches: ["main", "feature/**"]
+    paths:
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - "deploy.env.example"
+      - ".dockerignore"
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/container-ci.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - "deploy.env.example"
+      - ".dockerignore"
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/container-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Docker Compose configuration
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://unygwjayhkutkuciethp.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
+        run: cp deploy.env.example .env && docker compose config --quiet
+
+  backend-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: false
+          tags: zirconai-backend:ci
+
+  frontend-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: false
+          tags: zirconai-frontend:ci
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=https://unygwjayhkutkuciethp.supabase.co
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-publishable-key
