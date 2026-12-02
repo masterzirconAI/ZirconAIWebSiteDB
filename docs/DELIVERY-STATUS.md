@@ -29,7 +29,7 @@
 - Client portal Victor chat page with tenant-scoped Django API, authenticated Next.js proxy, and server-side OpenAI-compatible model-router adapter.
 - Victor provider configuration is backend-only (`VICTOR_AI_BASE_URL`, `VICTOR_AI_API_KEY`, `VICTOR_AI_MODEL`); missing configuration is reported as HTTP 503 rather than silently faking an answer.
 - Victor chat is advisory-only: no database retrieval, tool execution, or direct action execution is exposed by this first provider adapter; proposed operations remain subject to the separate human-approval workflow.
-- Next.js API proxy allow-lists collection reads, project/alert-rule creation, incident status updates and AI approval decisions. It forwards the caller's bearer token and holds no database secret.
+- Next.js API proxy allow-lists tenant collection reads, project/task/rule creation, task and incident updates, Victor approval decisions, and the organization-scoped Victor chat route. It forwards the caller's bearer token and holds no database secret.
 
 ## Deployment preparation
 - Backend Docker image with Gunicorn, non-root runtime user, static collection and healthcheck.
